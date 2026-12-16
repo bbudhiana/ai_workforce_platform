@@ -450,4 +450,4 @@ Konfigurasi `:73` yang ada sudah benar untuk Laravel (`try_files` + `php_server`
 4. ~~Vertical slice Tasks & Projects.~~ Selesai; termasuk Approvals, Agents, Workflows, Knowledge, CRM, Marketing, Settings.
 5. ~~Fase 5: queue worker + scheduler di compose, integrasi OpenAI + n8n lokal, run workflow dengan timeout/retry/kill switch.~~ Selesai (driver default `fake`; isi `OPENAI_API_KEY` + `N8N_WEBHOOK_URL` untuk live).
 6. ~~Fase 6: Reverb, audit log viewer.~~ Selesai (teruji 2 tab).
-7. Fase 7 tersisa: jadwalkan `scripts/backup-db.sh` (cron), rotasi kredensial (root DB dipakai project lain di container yang sama), `git init` + commit.
+7. ~~`git init` + commit baseline.~~ Selesai (`9dc4407`). Tersisa: jadwalkan `scripts/backup-db.sh` (cron), rotasi kredensial (root DB dipakai project lain di container yang sama).
