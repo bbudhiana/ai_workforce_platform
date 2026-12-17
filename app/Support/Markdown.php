@@ -15,18 +15,11 @@ class Markdown
         $inList = false;
         $paragraph = [];
 
-        $flushParagraph = function () use (&$paragraph, &$out) {
-            if ($paragraph) {
-                $out[] = '<p class="md-p">'.implode('<br>', $paragraph).'</p>';
-                $paragraph = [];
-            }
-        };
-
         foreach ($lines as $line) {
             $trimmed = trim($line);
 
             if ($trimmed === '') {
-                $flushParagraph();
+                self::flushParagraph($out, $paragraph);
                 if ($inList) {
                     $out[] = '</ul>';
                     $inList = false;
@@ -36,7 +29,7 @@ class Markdown
             }
 
             if (preg_match('/^(#{1,3})\s+(.+)$/', $trimmed, $match)) {
-                $flushParagraph();
+                self::flushParagraph($out, $paragraph);
                 if ($inList) {
                     $out[] = '</ul>';
                     $inList = false;
@@ -48,7 +41,7 @@ class Markdown
             }
 
             if (preg_match('/^[-*]\s+(.+)$/', $trimmed, $match)) {
-                $flushParagraph();
+                self::flushParagraph($out, $paragraph);
                 if (! $inList) {
                     $out[] = '<ul class="md-ul">';
                     $inList = true;
@@ -65,12 +58,24 @@ class Markdown
             $paragraph[] = self::inline($trimmed);
         }
 
-        $flushParagraph();
+        self::flushParagraph($out, $paragraph);
         if ($inList) {
             $out[] = '</ul>';
         }
 
         return implode("\n", $out);
+    }
+
+    /**
+     * @param  array<int, string>  $out
+     * @param  array<int, string>  $paragraph
+     */
+    private static function flushParagraph(array &$out, array &$paragraph): void
+    {
+        if ($paragraph !== []) {
+            $out[] = '<p class="md-p">'.implode('<br>', $paragraph).'</p>';
+            $paragraph = [];
+        }
     }
 
     private static function inline(string $text): string

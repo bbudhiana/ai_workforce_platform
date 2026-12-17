@@ -21,7 +21,7 @@ class TaskController extends Controller
     public function store(StoreTaskRequest $request): RedirectResponse
     {
         $data = $request->validated();
-        $agent = Agent::findOrFail($data['agentId']);
+        $agent = Agent::findOrFail((string) $data['agentId']);
 
         TaskIntake::assign($agent, $request->user()->id, $data);
 

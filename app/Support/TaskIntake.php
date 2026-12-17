@@ -17,7 +17,7 @@ class TaskIntake
     /**
      * Create a task plus its activity entry. Shared by the task form and agent instructions.
      *
-     * @param  array{title: string, description?: ?string, project?: ?string, priority?: string, due?: ?string, status?: ?string, source?: ?string}  $input
+     * @param  array<string, mixed>  $input
      */
     public static function assign(Agent $agent, ?int $founderId, array $input): Task
     {

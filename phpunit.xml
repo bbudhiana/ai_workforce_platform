@@ -32,5 +32,9 @@
         <env name="PULSE_ENABLED" value="false"/>
         <env name="TELESCOPE_ENABLED" value="false"/>
         <env name="NIGHTWATCH_ENABLED" value="false"/>
+        <env name="WORKFORCE_AI_DRIVER" value="fake"/>
+        <env name="OPENAI_API_KEY" value=""/>
+        <env name="OPENAI_BASE_URL" value="https://api.openai.com/v1"/>
+        <env name="OPENAI_MODEL" value="gpt-4o-mini"/>
     </php>
 </phpunit>

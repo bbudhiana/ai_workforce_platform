@@ -49,6 +49,7 @@ class WorkforceAnalytics
             return [
                 'id' => $agent->id,
                 'delivered' => $done,
+                'previousDelivered' => $prevDone,
                 'trend' => self::trendLabel($prevDone, $done),
                 'agent' => [
                     'id' => $agent->id,

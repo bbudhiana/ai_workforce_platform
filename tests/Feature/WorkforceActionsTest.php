@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Enums\TaskPriority;
 use App\Models\Agent;
+use App\Models\Approval;
 use App\Models\ContentItem;
 use App\Models\Document;
 use App\Models\Lead;
@@ -133,11 +134,84 @@ class WorkforceActionsTest extends TestCase
             'excerpt' => 'Brief.',
         ]);
 
+        $this->patch("/content/{$item->id}/status", ['status' => 'review'])
+            ->assertRedirect(route('home'));
+        $this->assertSame('review', $item->refresh()->status->value);
+
+        $approval = Approval::where('content_id', $item->id)->firstOrFail();
+        $this->assertSame('pending', $approval->status->value);
+
+        $this->patch("/approvals/{$approval->id}", ['decision' => 'approved'])
+            ->assertRedirect(route('home'));
+
+        $this->assertSame('published', $item->refresh()->status->value);
+        $this->assertDatabaseHas('activities', ['kind' => 'completed', 'context' => 'Marketing']);
+    }
+
+    public function test_content_cannot_skip_pipeline_steps(): void
+    {
+        $item = ContentItem::create([
+            'id' => 'cnt-1',
+            'title' => 'Launch post',
+            'channel' => 'LinkedIn',
+            'day' => 5,
+            'status' => 'draft',
+            'owner_agent_id' => $this->agent(['id' => 'maya'])->id,
+            'format' => 'Post',
+            'campaign' => 'Launch',
+            'excerpt' => 'Brief.',
+        ]);
+
+        $this->patch("/content/{$item->id}/status", ['status' => 'published'])
+            ->assertSessionHasErrors('status');
+        $this->patch("/content/{$item->id}/status", ['status' => 'scheduled'])
+            ->assertSessionHasErrors('status');
+
+        $this->assertSame('draft', $item->refresh()->status->value);
+    }
+
+    public function test_publishing_requires_approval_and_requests_it(): void
+    {
+        $item = ContentItem::create([
+            'id' => 'cnt-1',
+            'title' => 'Launch post',
+            'channel' => 'LinkedIn',
+            'day' => 5,
+            'status' => 'scheduled',
+            'owner_agent_id' => $this->agent(['id' => 'maya'])->id,
+            'format' => 'Post',
+            'campaign' => 'Launch',
+            'excerpt' => 'Brief.',
+        ]);
+
+        $this->patch("/content/{$item->id}/status", ['status' => 'published'])
+            ->assertSessionHasErrors('status');
+
+        $this->assertSame('scheduled', $item->refresh()->status->value);
+        $this->assertDatabaseHas('approvals', ['content_id' => 'cnt-1', 'status' => 'pending']);
+    }
+
+    public function test_publishing_is_allowed_without_approval_when_guardrail_is_off(): void
+    {
+        Setting::create(['id' => 1, 'workspace_name' => 'IndoEZ HQ', 'timezone' => 'Asia/Jakarta (GMT+7)', 'require_approval' => false]);
+
+        $item = ContentItem::create([
+            'id' => 'cnt-1',
+            'title' => 'Launch post',
+            'channel' => 'LinkedIn',
+            'day' => 5,
+            'status' => 'scheduled',
+            'owner_agent_id' => $this->agent(['id' => 'maya'])->id,
+            'format' => 'Post',
+            'campaign' => 'Launch',
+            'excerpt' => 'Brief.',
+        ]);
+
         $this->patch("/content/{$item->id}/status", ['status' => 'published'])
             ->assertRedirect(route('home'));
 
         $this->assertSame('published', $item->refresh()->status->value);
-        $this->assertDatabaseHas('activities', ['kind' => 'completed']);
+        $this->assertDatabaseMissing('approvals', ['content_id' => 'cnt-1']);
     }
 
     public function test_invalid_content_status_is_rejected(): void

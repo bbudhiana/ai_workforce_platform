@@ -49,6 +49,13 @@ export const TASK_STATUS_LABELS: Record<TaskStatus, string> = {
     completed: 'Completed',
 };
 
+export const TASK_TRANSITIONS: Record<TaskStatus, TaskStatus[]> = {
+    backlog: ['in_progress'],
+    in_progress: ['backlog', 'review', 'completed'],
+    review: ['backlog', 'in_progress', 'completed'],
+    completed: ['in_progress'],
+};
+
 export function shortText(text: string, max = 64) {
     const clean = text.trim().replace(/\s+/g, ' ');
     return clean.length > max ? `${clean.slice(0, max - 1).trimEnd()}…` : clean;

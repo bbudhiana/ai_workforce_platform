@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Agent;
+use App\Support\WorkforceAnalytics;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -10,22 +10,25 @@ class AnalyticsController extends Controller
 {
     public function export(Request $request): Response
     {
-        $period = $request->query('period') === 'previous' ? 'previous-30-days' : 'last-30-days';
+        $period = $request->query('period') === 'previous' ? 'previous' : 'current';
+        $analytics = WorkforceAnalytics::build();
 
         $rows = [['Agent', 'Role', 'Delivered', 'Target', 'Utilization %', 'Quality %']];
 
-        foreach (Agent::orderBy('sort_order')->get() as $agent) {
-            $utilization = $agent->monthly_target === 0
-                ? 0
-                : (int) round(($agent->monthly_done / $agent->monthly_target) * 100);
+        foreach ($analytics['agents'] as $entry) {
+            /** @var array<string, mixed> $agent */
+            $agent = $entry['agent'];
+            $delivered = (int) ($period === 'previous' ? $entry['previousDelivered'] : $entry['delivered']);
+            $target = (int) $agent['monthlyTarget'];
+            $utilization = $target === 0 ? 0 : (int) round(($delivered / $target) * 100);
 
             $rows[] = [
-                $agent->name,
-                $agent->role,
-                $agent->monthly_done,
-                $agent->monthly_target,
+                $agent['name'],
+                $agent['role'],
+                $delivered,
+                $target,
                 $utilization,
-                $agent->success_rate,
+                $agent['successRate'],
             ];
         }
 
@@ -33,9 +36,11 @@ class AnalyticsController extends Controller
             ->map(fn (array $row) => collect($row)->map(fn ($value) => '"'.str_replace('"', '""', (string) $value).'"')->implode(','))
             ->implode("\n");
 
+        $label = $period === 'previous' ? 'previous-30-days' : 'last-30-days';
+
         return response("\u{FEFF}".$csv, 200, [
             'Content-Type' => 'text/csv; charset=UTF-8',
-            'Content-Disposition' => 'attachment; filename="indoez-agent-productivity-'.$period.'.csv"',
+            'Content-Disposition' => 'attachment; filename="indoez-agent-productivity-'.$label.'.csv"',
         ]);
     }
 }

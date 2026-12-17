@@ -27,7 +27,7 @@ class SendDailyDigest extends Command
             return self::SUCCESS;
         }
 
-        $settings = Setting::first();
+        $settings = Setting::query()->first();
         if ($settings && $settings->daily_digest === false) {
             $this->info('Daily digest is turned off in workspace settings.');
 
@@ -46,7 +46,7 @@ class SendDailyDigest extends Command
 
         $lines = [
             'IndoEZ AI Workforce - Daily digest',
-            'Workspace: '.($settings?->workspace_name ?? 'IndoEZ HQ'),
+            'Workspace: '.($settings->workspace_name ?? 'IndoEZ HQ'),
             'Date: '.Carbon::now($tz)->format('l, j F Y H:i').' ('.$tz.')',
             '',
             "Active agents: {$activeAgents}",

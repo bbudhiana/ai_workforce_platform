@@ -12,7 +12,7 @@ Built with **Laravel 13**, **Inertia + React 19**, **Tailwind CSS 4**, **MariaDB
 ![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-4-06B6D4?logo=tailwindcss&logoColor=white)
 ![MariaDB](https://img.shields.io/badge/MariaDB-12-003545?logo=mariadb&logoColor=white)
 ![PHP 8.3+](https://img.shields.io/badge/PHP-8.3%2B-777BB4?logo=php&logoColor=white)
-![Tests](https://img.shields.io/badge/tests-88%20passing-brightgreen)
+![Tests](https://img.shields.io/badge/tests-96%20passing-brightgreen)
 ![License](https://img.shields.io/badge/license-Proprietary-lightgrey)
 
 ---
@@ -25,9 +25,9 @@ Built with **Laravel 13**, **Inertia + React 19**, **Tailwind CSS 4**, **MariaDB
 - [Architecture](#architecture)
 - [Tech Stack](#tech-stack)
 - [Getting Started](#getting-started)
-  - [Prerequisites](#prerequisites)
-  - [Quick Start (Docker)](#quick-start-docker)
-  - [Manual Setup](#manual-setup)
+    - [Prerequisites](#prerequisites)
+    - [Quick Start (Docker)](#quick-start-docker)
+    - [Manual Setup](#manual-setup)
 - [Configuration](#configuration)
 - [Integrations](#integrations)
 - [Business Rules](#business-rules)
@@ -58,17 +58,17 @@ The UI is a React + Inertia application served by Laravel; there is no separate 
 
 ### Status
 
-| Area | State |
-|---|---|
-| 10-module UI, auth, server-side rules | ✅ Working |
-| AI task runs (queue + timeout + retry + kill switch) | ✅ Working (`fake` default; `openai` when key is set) |
-| n8n runs + signed callback | ✅ Working (local `simulated` mode without a webhook) |
-| Realtime multi-tab updates (Reverb) | ✅ Working |
-| Audit log, security headers, throttle | ✅ Working |
-| Analytics computed from DB, CSV export, daily digest | ✅ Working |
-| Backup script | ✅ Working (schedule it with cron) |
-| Post-approval executor | ⚠️ Records the approved run; real senders are not wired yet |
-| Active OpenAI / n8n credentials | ⚠️ Optional — fill to go live |
+| Area                                                 | State                                                                                                 |
+| ---------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| 10-module UI, auth, server-side rules                | ✅ Working                                                                                            |
+| AI task runs (queue + timeout + retry + kill switch) | ✅ Working (`fake` default; `openai` when key is set)                                                 |
+| n8n runs + signed callback                           | ✅ Working (local `simulated` mode without a webhook)                                                 |
+| Realtime multi-tab updates (Reverb)                  | ✅ Working                                                                                            |
+| Audit log, security headers, throttle                | ✅ Working                                                                                            |
+| Analytics computed from DB, CSV export, daily digest | ✅ Working                                                                                            |
+| Backup script                                        | ✅ Working (schedule it with cron)                                                                    |
+| Post-approval executor                               | ✅ Working (publishes linked content and sends outbound email; other categories record a run receipt) |
+| Active OpenAI / n8n credentials                      | ⚠️ Optional — fill to go live                                                                         |
 
 ---
 
@@ -101,18 +101,18 @@ The UI is a React + Inertia application served by Laravel; there is no separate 
 
 ## Screens & Modules
 
-| Module | What you can do | Backend rules |
-|---|---|---|
-| Overview | See live metrics, delegate work, open the next gate | Aggregate from DB; delegation creates a task + activity |
-| AI Employees | Pause/reactivate, send instructions | Paused agents reject new tasks and instructions |
-| Tasks & Projects | Create, filter, change status, Run with AI | `backlog → in_progress → review → completed`; reopen clears completion; due date stored as timestamp |
-| Approvals | Approve / reject with note | Decisions are one-shot, immutable, audited; approval dispatches the execution job |
-| Automation | Toggle, run, open n8n | Runs are recorded in `workflow_runs`; failures recorded with error |
-| Knowledge Hub | Search, read, bookmark, create | Bookmarks are per user; sections stored separately |
-| Business & CRM | Add lead, advance stage | One stage per action; won cannot go back |
-| Marketing Studio | Calendar, content status changes | Lifecycle enforced; publish is a separate Founder step in the UI (no server approval record yet) |
-| Analytics & Reports | Switch 30-day window, export CSV | All numbers come from SQL, never literals |
-| Settings | Workspace, guardrails, audit log | Changes persisted; every mutation audited |
+| Module              | What you can do                                     | Backend rules                                                                                                                                              |
+| ------------------- | --------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Overview            | See live metrics, delegate work, open the next gate | Aggregate from DB; delegation creates a task + activity                                                                                                    |
+| AI Employees        | Pause/reactivate, send instructions                 | Paused agents reject new tasks and instructions                                                                                                            |
+| Tasks & Projects    | Create, filter, change status, Run with AI          | `backlog → in_progress → review → completed`; reopen clears completion; due date stored as timestamp                                                       |
+| Approvals           | Approve / reject with note                          | Decisions are one-shot, immutable, audited; approval dispatches the execution job                                                                          |
+| Automation          | Toggle, run, open n8n                               | Runs are recorded in `workflow_runs`; failures recorded with error                                                                                         |
+| Knowledge Hub       | Search, read, bookmark, create                      | Bookmarks are per user; sections stored separately                                                                                                         |
+| Business & CRM      | Add lead, advance stage                             | One stage per action; won cannot go back                                                                                                                   |
+| Marketing Studio    | Calendar, content status changes                    | Lifecycle enforced server-side; publishing requires an approved Approval (or `require_approval=false`) and submitting for review creates a pending request |
+| Analytics & Reports | Switch 30-day window, export CSV                    | All numbers come from SQL, never literals                                                                                                                  |
+| Settings            | Workspace, guardrails, audit log                    | Changes persisted; every mutation audited                                                                                                                  |
 
 ---
 
@@ -159,19 +159,19 @@ flowchart LR
 
 ## Tech Stack
 
-| Layer | Technology |
-|---|---|
-| Backend | PHP 8.3+ (8.5 in the container), Laravel 13 |
-| Frontend | React 19, TypeScript 5.7, Inertia v3, Tailwind CSS 4, Radix UI, Lucide icons |
-| Build | Vite+ (`vite-plus`), `@inertiajs/vite`, `@tailwindcss/vite`, Wayfinder |
-| Database | MariaDB 12 (MySQL protocol), `database` drivers for queue/session/cache |
-| Realtime | Laravel Reverb + `laravel-echo` + `pusher-js` |
-| Auth | Laravel Fortify (password, 2FA, passkeys, verification; no public registration) |
-| AI | `App\Contracts\AgentOrchestrator` → `FakeOrchestrator` / `OpenAiOrchestrator` |
-| Automation | n8n webhooks + HMAC-signed callback |
-| Mail | Laravel Mail (log driver by default; SMTP for production) |
-| Quality | PHPUnit 12, Pint, Larastan/PHPStan (level 7), `tsc --noEmit` |
-| Runtime | FrankenPHP / Caddy (or any PHP web server with `public/` as root) |
+| Layer      | Technology                                                                      |
+| ---------- | ------------------------------------------------------------------------------- |
+| Backend    | PHP 8.3+ (8.5 in the container), Laravel 13                                     |
+| Frontend   | React 19, TypeScript 5.7, Inertia v3, Tailwind CSS 4, Radix UI, Lucide icons    |
+| Build      | Vite+ (`vite-plus`), `@inertiajs/vite`, `@tailwindcss/vite`, Wayfinder          |
+| Database   | MariaDB 12 (MySQL protocol), `database` drivers for queue/session/cache         |
+| Realtime   | Laravel Reverb + `laravel-echo` + `pusher-js`                                   |
+| Auth       | Laravel Fortify (password, 2FA, passkeys, verification; no public registration) |
+| AI         | `App\Contracts\AgentOrchestrator` → `FakeOrchestrator` / `OpenAiOrchestrator`   |
+| Automation | n8n webhooks + HMAC-signed callback                                             |
+| Mail       | Laravel Mail (log driver by default; SMTP for production)                       |
+| Quality    | PHPUnit 12, Pint, Larastan/PHPStan (level 7), `tsc --noEmit`                    |
+| Runtime    | FrankenPHP / Caddy (or any PHP web server with `public/` as root)               |
 
 ---
 
@@ -180,10 +180,10 @@ flowchart LR
 ### Prerequisites
 
 - **Docker + Docker Compose v2** (recommended), or a LAMP-style stack with:
-  - PHP ≥ 8.3 with `pdo_mysql`, `mbstring`, `openssl`, `xml`, `curl`, `zip`, `intl`
-  - Node.js ≥ 20 + npm
-  - Composer v2
-  - MariaDB 10.3+ (12 tested) or MySQL
+    - PHP ≥ 8.3 with `pdo_mysql`, `mbstring`, `openssl`, `xml`, `curl`, `zip`, `intl`
+    - Node.js ≥ 20 + npm
+    - Composer v2
+    - MariaDB 10.3+ (12 tested) or MySQL
 - ~2 vCPU / 2 GB RAM / 5 GB disk for the five containers (app, reverb, queue, scheduler, mariadb)
 - Ports: `7003` (app, via the shared FrankenPHP stack) and `7011` (Reverb) for local dev
 
@@ -271,14 +271,14 @@ All configuration lives in `.env`; defaults are read through `config/workforce.p
 
 ### Application
 
-| Variable | Purpose | Example |
-|---|---|---|
-| `APP_NAME` | Product name shown in the UI/title | `IndoEZ AI Workforce` |
-| `APP_ENV` | `local` or `production` | `production` |
-| `APP_DEBUG` | Stack traces in responses | `false` in production |
-| `APP_KEY` | Cookie/session encryption | generated |
-| `APP_URL` | Public base URL | `https://workforce.example.com` |
-| `APP_LOCALE` | UI language | `en` |
+| Variable     | Purpose                            | Example                         |
+| ------------ | ---------------------------------- | ------------------------------- |
+| `APP_NAME`   | Product name shown in the UI/title | `IndoEZ AI Workforce`           |
+| `APP_ENV`    | `local` or `production`            | `production`                    |
+| `APP_DEBUG`  | Stack traces in responses          | `false` in production           |
+| `APP_KEY`    | Cookie/session encryption          | generated                       |
+| `APP_URL`    | Public base URL                    | `https://workforce.example.com` |
+| `APP_LOCALE` | UI language                        | `en`                            |
 
 ### Database, queue, session, cache
 
@@ -299,32 +299,32 @@ CACHE_STORE=database
 
 ### Founder & demo data
 
-| Variable | Purpose |
-|---|---|
-| `FOUNDER_EMAIL` | Seed account email (first login) |
-| `FOUNDER_PASSWORD` | Seed account password (used only by the seeder) |
-| `WORKFORCE_DEMO_DATE` | Anchor date for the demo dataset (`2027-01-05` default) |
-| `WORKFORCE_TIMEZONE` | IANA zone used for every UI date label and the digest schedule (`Asia/Jakarta`) |
+| Variable              | Purpose                                                                         |
+| --------------------- | ------------------------------------------------------------------------------- |
+| `FOUNDER_EMAIL`       | Seed account email (first login)                                                |
+| `FOUNDER_PASSWORD`    | Seed account password (used only by the seeder)                                 |
+| `WORKFORCE_DEMO_DATE` | Anchor date for the demo dataset (`2027-01-05` default)                         |
+| `WORKFORCE_TIMEZONE`  | IANA zone used for every UI date label and the digest schedule (`Asia/Jakarta`) |
 
 ### AI
 
-| Variable | Default | Notes |
-|---|---|---|
-| `WORKFORCE_AI_ENABLED` | `true` | **Kill switch.** `false` blocks AI endpoints/jobs and skips the digest |
-| `WORKFORCE_AI_DRIVER` | `fake` | `fake` = offline dummy output; `openai` = live Chat Completions |
-| `OPENAI_API_KEY` | — | Required for `openai` |
-| `OPENAI_MODEL` | `gpt-4o-mini` | Any chat model on your account |
-| `OPENAI_BASE_URL` | `https://api.openai.com/v1` | Override for compatible endpoints |
-| `OPENAI_TIMEOUT` | `90` | Seconds |
+| Variable               | Default                     | Notes                                                                  |
+| ---------------------- | --------------------------- | ---------------------------------------------------------------------- |
+| `WORKFORCE_AI_ENABLED` | `true`                      | **Kill switch.** `false` blocks AI endpoints/jobs and skips the digest |
+| `WORKFORCE_AI_DRIVER`  | `fake`                      | `fake` = offline dummy output; `openai` = live Chat Completions        |
+| `OPENAI_API_KEY`       | —                           | Required for `openai`                                                  |
+| `OPENAI_MODEL`         | `gpt-4o-mini`               | Any chat model on your account                                         |
+| `OPENAI_BASE_URL`      | `https://api.openai.com/v1` | Override for compatible endpoints                                      |
+| `OPENAI_TIMEOUT`       | `90`                        | Seconds                                                                |
 
 ### n8n
 
-| Variable | Purpose |
-|---|---|
-| `N8N_WEBHOOK_URL` | Base webhook URL; empty ⇒ runs are recorded as `simulated` |
-| `N8N_BASE_URL` | Used by the "Open n8n" button |
-| `N8N_API_KEY` | Sent as `X-N8N-API-KEY` on webhook calls |
-| `N8N_CALLBACK_SECRET` | HMAC-SHA256 secret for `POST /webhooks/n8n/callback` |
+| Variable              | Purpose                                                    |
+| --------------------- | ---------------------------------------------------------- |
+| `N8N_WEBHOOK_URL`     | Base webhook URL; empty ⇒ runs are recorded as `simulated` |
+| `N8N_BASE_URL`        | Used by the "Open n8n" button                              |
+| `N8N_API_KEY`         | Sent as `X-N8N-API-KEY` on webhook calls                   |
+| `N8N_CALLBACK_SECRET` | HMAC-SHA256 secret for `POST /webhooks/n8n/callback`       |
 
 ### Realtime (Reverb)
 
@@ -395,17 +395,17 @@ Laravel Reverb broadcasts a payload-free `workforce.updated` event on the public
 
 ## Business Rules
 
-| Domain | Rule |
-|---|---|
-| **Tasks** | `backlog → in_progress → review → completed`; reopening clears `completed_at`; completion never double-counts. Due dates are accepted as `YYYY-MM-DD`, stored as UTC timestamps (`due_at`), and rendered in the workspace timezone. |
-| **Approvals** | Pending requests can be decided once (`approved` / `rejected`); decisions are immutable and audited. Approving dispatches `ExecuteApprovedAction`. |
-| **Agents** | A paused agent cannot receive new tasks or instructions. Existing work is kept. |
-| **Leads** | Advance exactly one stage per action: `new → qualified → proposal → negotiation → won`. |
-| **Content** | Lifecycle `draft → review → scheduled → published`; unscheduling returns to `review`. Publishing is gated in the UI by the Founder's "Publish now" action — there is no server-side approval record for content yet (use an Approval row for external actions that need a signed decision). |
-| **Workflows** | Toggle changes local status; a manual run creates a `workflow_runs` row and calls n8n (or `simulated`). |
-| **Settings** | Only the Founder account exists (single-role). Changes are persisted and audited. |
-| **Audit** | Every successful non-GET mutation is logged to `audit_logs` (actor, route, IP, user agent, redacted payload). |
-| **Demo data** | Seeded content is labelled illustrative in the UI. |
+| Domain        | Rule                                                                                                                                                                                                                                                                                                                                              |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Tasks**     | `backlog → in_progress → review → completed`; reopening clears `completed_at`; completion never double-counts. Due dates are accepted as `YYYY-MM-DD`, stored as UTC timestamps (`due_at`), and rendered in the workspace timezone.                                                                                                               |
+| **Approvals** | Pending requests can be decided once (`approved` / `rejected`); decisions are immutable and audited. Approving dispatches `ExecuteApprovedAction`.                                                                                                                                                                                                |
+| **Agents**    | A paused agent cannot receive new tasks or instructions. Existing work is kept.                                                                                                                                                                                                                                                                   |
+| **Leads**     | Advance exactly one stage per action: `new → qualified → proposal → negotiation → won`.                                                                                                                                                                                                                                                           |
+| **Content**   | Lifecycle `draft → review → scheduled → published` (unscheduling returns to `review`). Moving to `review`/`scheduled` creates a pending Approval linked to the content when `require_approval` is on; publishing requires an approved Approval (or the guardrail off); approving a content Approval publishes it through `ExecuteApprovedAction`. |
+| **Workflows** | Toggle changes local status; a manual run creates a `workflow_runs` row and calls n8n (or `simulated`).                                                                                                                                                                                                                                           |
+| **Settings**  | Only the Founder account exists (single-role). Changes are persisted and audited.                                                                                                                                                                                                                                                                 |
+| **Audit**     | Every successful non-GET mutation is logged to `audit_logs` (actor, route, IP, user agent, redacted payload).                                                                                                                                                                                                                                     |
+| **Demo data** | Seeded content is labelled illustrative in the UI.                                                                                                                                                                                                                                                                                                |
 
 ---
 
@@ -447,7 +447,7 @@ ai_workforce_platform/
 │   ├── console.php                             # scheduler
 │   └── channels.php
 ├── scripts/backup-db.sh                        # gzipped mariadb-dump, 14-file retention
-├── tests/Feature/                              # 88 tests (PHPUnit)
+├── tests/Feature/                              # 96 tests (PHPUnit)
 ├── docker-compose.yml                          # reverb, queue, scheduler services
 └── vite.config.ts , package.json , composer.json
 ```
@@ -459,7 +459,7 @@ ai_workforce_platform/
 ```bash
 # Backend feature tests (SQLite in-memory, queue sync, mail array)
 docker exec frankenphp sh -lc 'cd /var/www/html/ai_workforce_platform && php artisan test'
-# → 88 passed (336 assertions)
+# → 96 passed (371 assertions)
 
 # On the host without Docker:
 php artisan test
@@ -473,7 +473,7 @@ vendor/bin/pint --test
 vendor/bin/pint            # fix
 ```
 
-CI (`.github/workflows/tests.yml`) runs `composer setup` + `composer ci:check`. Note that `ci:check` runs `npm run check` (Vite+ formatter/linter), `npm run types:check` (PHPStan level 7), and `php artisan test`; the PHPStan step currently still fails on legacy type issues reported in the starter kit and domain controllers, so `ci:check` is not green yet while `php artisan test`, `npm run types:check` (TypeScript), and `vendor/bin/pint --test` are.
+CI (`.github/workflows/tests.yml`) runs `composer setup` + `composer ci:check`, which runs `npm run check` (Vite+ formatter/lint), `npm run types:check` (TypeScript), `phpstan analyse` (level 7), and `php artisan test`.
 
 The test suite covers: auth redirects, task pipeline, approval immutability, agent pause rules, lead stage machine, content transitions, document bookmarks, settings persistence, AI queue + kill switch + OpenAI mock, n8n webhook + failure, audit redaction, broadcast event, security headers, CSV export, daily digest, post-approval job, and the signed n8n callback.
 
@@ -518,18 +518,18 @@ Production checklist (full detail in [docs/INSTALL.md](docs/INSTALL.md)):
 
 ## Troubleshooting
 
-| Symptom | Likely cause | Fix |
-|---|---|---|
-| App returns 302 loop to `/login` | `sessions` table missing or `APP_URL` mismatch | `php artisan migrate --force`; align `APP_URL` with the browser URL |
-| 500 after deploy | Missing `APP_KEY` or incomplete `composer install` | `php artisan key:generate`; `composer install`; check `storage/logs/laravel.log` |
-| Blank page / assets 404 | `npm run build` not run, or `VITE_*` changed without rebuild | `npm run build` |
-| "Run with AI" never finishes | Queue worker not running | `docker compose ps`; `docker logs aiworkforce-queue` |
-| AI run fails with `OPENAI_API_KEY is not configured` | Driver `openai` without a key | Add key or set `WORKFORCE_AI_DRIVER=fake` |
-| Workflow run always `simulated` | `N8N_WEBHOOK_URL` empty | Fill it, `php artisan config:cache`, restart queue |
-| Other tabs don't update | Reverb not running or `VITE_REVERB_*` wrong | `docker compose up -d reverb`; rebuild after changing `VITE_*` |
-| Digest email never arrives | `MAIL_MAILER=log` or `daily_digest=false` | Configure SMTP; enable in Settings → Workspace |
-| Permission denied on `storage/` | Files owned by root | `chown -R 1000:1000 storage bootstrap/cache` (inside container path) |
-| Dates show "Tomorrow" when they should be today | Wrong timezone or clock | Set `WORKFORCE_TIMEZONE`; `php artisan config:cache` |
+| Symptom                                              | Likely cause                                                 | Fix                                                                              |
+| ---------------------------------------------------- | ------------------------------------------------------------ | -------------------------------------------------------------------------------- |
+| App returns 302 loop to `/login`                     | `sessions` table missing or `APP_URL` mismatch               | `php artisan migrate --force`; align `APP_URL` with the browser URL              |
+| 500 after deploy                                     | Missing `APP_KEY` or incomplete `composer install`           | `php artisan key:generate`; `composer install`; check `storage/logs/laravel.log` |
+| Blank page / assets 404                              | `npm run build` not run, or `VITE_*` changed without rebuild | `npm run build`                                                                  |
+| "Run with AI" never finishes                         | Queue worker not running                                     | `docker compose ps`; `docker logs aiworkforce-queue`                             |
+| AI run fails with `OPENAI_API_KEY is not configured` | Driver `openai` without a key                                | Add key or set `WORKFORCE_AI_DRIVER=fake`                                        |
+| Workflow run always `simulated`                      | `N8N_WEBHOOK_URL` empty                                      | Fill it, `php artisan config:cache`, restart queue                               |
+| Other tabs don't update                              | Reverb not running or `VITE_REVERB_*` wrong                  | `docker compose up -d reverb`; rebuild after changing `VITE_*`                   |
+| Digest email never arrives                           | `MAIL_MAILER=log` or `daily_digest=false`                    | Configure SMTP; enable in Settings → Workspace                                   |
+| Permission denied on `storage/`                      | Files owned by root                                          | `chown -R 1000:1000 storage bootstrap/cache` (inside container path)             |
+| Dates show "Tomorrow" when they should be today      | Wrong timezone or clock                                      | Set `WORKFORCE_TIMEZONE`; `php artisan config:cache`                             |
 
 More scenarios and commands in **[docs/INSTALL.md — Troubleshooting](docs/INSTALL.md#troubleshooting)**.
 
@@ -542,21 +542,21 @@ Implemented: server-side state, validated transitions, approval gate, AI run pip
 Deliberate limits for v1 (documented rather than hidden):
 
 - **Single-tenant, single Founder role** — no teams, roles, or multi-user permissions yet.
-- **`ExecuteApprovedAction` is a receipt** — it records the approved run and activity; real email/social/spend/deploy senders are not connected (marked `shortcut:` in code).
+- **`ExecuteApprovedAction` has a real sender for content publishing and outbound email** — approving a content-linked Approval publishes the asset, and `Outbound`/`email` approvals send via the configured Laravel mailer. Other categories (spend, deploy, client portal) record a succeeded run receipt until their services are connected (marked `shortcut:` in code).
 - **Task pagination is client-side** — fine for the current dataset; move to server-side pagination when task volume grows.
 - **No live OpenAI/n8n credentials in the repository** — defaults are `fake` / `simulated` until you supply them.
 - **Starter settings pages** (`/settings/profile`, `/settings/security`, `/settings/appearance`) remain for account management.
-- **PHPStan level 7** still reports ~130 legacy type issues across the starter kit and domain controllers; feature tests, `tsc`, and Pint are clean.
+- **PHPStan level 7** is clean; feature tests, `npm run check`, `tsc`, and Pint are clean.
 
 ---
 
 ## Documentation
 
-| Document | What it covers |
-|---|---|
-| [docs/INSTALL.md](docs/INSTALL.md) | Complete install & deployment tutorial: preparation, DB, `.env`, build, workers, verification, integrations, go-live, backup, troubleshooting |
-| [docs/realization-plan.md](docs/realization-plan.md) | Architecture decisions, module → backend map, business rules, risks |
-| `prototype/README` (if present) | Original Vite prototype used as the UI reference |
+| Document                                             | What it covers                                                                                                                                |
+| ---------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| [docs/INSTALL.md](docs/INSTALL.md)                   | Complete install & deployment tutorial: preparation, DB, `.env`, build, workers, verification, integrations, go-live, backup, troubleshooting |
+| [docs/realization-plan.md](docs/realization-plan.md) | Architecture decisions, module → backend map, business rules, risks                                                                           |
+| `prototype/README` (if present)                      | Original Vite prototype used as the UI reference                                                                                              |
 
 ---
 
@@ -578,12 +578,12 @@ If you find a vulnerability, report it privately to the maintainers rather than 
 1. Create a branch from `main`.
 2. Make the change and keep it consistent with existing patterns (server-side validation, feature test for non-trivial logic).
 3. Run:
-   ```bash
-   php artisan test
-   npm run types:check
-   npm run build
-   vendor/bin/pint --test
-   ```
+    ```bash
+    php artisan test
+    npm run types:check
+    npm run build
+    vendor/bin/pint --test
+    ```
 4. Open a pull request describing what changed and how it was verified.
 
 Conventions: TypeScript strict, React components in `resources/js/workforce/`, business rules in `app/`, tests in `tests/Feature/`, new env variables documented in `.env.example` and `docs/INSTALL.md`.

@@ -32,7 +32,7 @@ class ApprovalController extends Controller
 
             Activity::create([
                 'id' => 'act-'.Str::lower((string) Str::ulid()),
-                'text' => ($agent?->name ?? 'Agent').'’s request was '.($approved ? 'approved' : 'rejected')
+                'text' => $agent->name.'’s request was '.($approved ? 'approved' : 'rejected')
                     .': “'.Str::limit($approval->title, 54, '…').'”',
                 'context' => 'Approval',
                 'kind' => $approved ? ActivityKind::Approved : ActivityKind::Rejected,

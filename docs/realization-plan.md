@@ -6,16 +6,16 @@ Dokumen ini menjembatani prototipe UI/UX (Vite + React) menjadi aplikasi nyata d
 
 ## 1. Keputusan arsitektur
 
-| Area | Pilihan | Alasan |
-|---|---|---|
-| Backend | **Laravel 13** (PHP 8.5 tersedia) | Rilis stabil terbaru; minimum PHP 8.3 |
-| Database | **MariaDB 12.3** | Sudah tersedia di container `mariadb`; didukung Laravel 10.3+ |
-| Web server | **FrankenPHP / Caddy** | Sudah berjalan; Caddyfile `:73` sudah mengarah ke `public` |
-| Frontend | **React 19 + TypeScript + Tailwind 4 + Inertia** | Mempertahankan UI yang sudah ada; routing, auth, validasi, dan data dari Laravel tanpa membuat API/token layer terpisah |
-| Auth | Laravel React starter kit + Policies | Login, session, CSRF, password reset, verifikasi email |
-| Async | Queue `database` + scheduler | Belum ada container Redis; cukup untuk v1 |
-| AI / automation | OpenAI + n8n lewat interface (`AgentOrchestrator`, `N8nClient`) + queued jobs | Tidak boleh memblokir request; eksternal action wajib approval |
-| Realtime | **Reverb** (WebSocket, channel publik tanpa payload) | Tab yang terbuka refresh otomatis saat workspace berubah |
+| Area            | Pilihan                                                                       | Alasan                                                                                                                  |
+| --------------- | ----------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| Backend         | **Laravel 13** (PHP 8.5 tersedia)                                             | Rilis stabil terbaru; minimum PHP 8.3                                                                                   |
+| Database        | **MariaDB 12.3**                                                              | Sudah tersedia di container `mariadb`; didukung Laravel 10.3+                                                           |
+| Web server      | **FrankenPHP / Caddy**                                                        | Sudah berjalan; Caddyfile `:73` sudah mengarah ke `public`                                                              |
+| Frontend        | **React 19 + TypeScript + Tailwind 4 + Inertia**                              | Mempertahankan UI yang sudah ada; routing, auth, validasi, dan data dari Laravel tanpa membuat API/token layer terpisah |
+| Auth            | Laravel React starter kit + Policies                                          | Login, session, CSRF, password reset, verifikasi email                                                                  |
+| Async           | Queue `database` + scheduler                                                  | Belum ada container Redis; cukup untuk v1                                                                               |
+| AI / automation | OpenAI + n8n lewat interface (`AgentOrchestrator`, `N8nClient`) + queued jobs | Tidak boleh memblokir request; eksternal action wajib approval                                                          |
+| Realtime        | **Reverb** (WebSocket, channel publik tanpa payload)                          | Tab yang terbuka refresh otomatis saat workspace berubah                                                                |
 
 **Rekomendasi:** gunakan **Inertia + React**, bukan SPA terpisah + Sanctum. UI tetap React, tetapi halaman, auth, validasi, dan data dimiliki Laravel. Jika nanti butuh mobile app/API publik, endpoint API bisa ditambahkan tanpa membongkar UI.
 
@@ -23,7 +23,7 @@ Dokumen ini menjembatani prototipe UI/UX (Vite + React) menjadi aplikasi nyata d
 
 ---
 
-## 2. Status implementasi (16 Desember 2026)
+## 2. Status implementasi (17 Desember 2026)
 
 **Sudah berjalan di `http://localhost:7003`** (port internal Caddy `:73`, dipublish sebagai `7003`):
 
@@ -34,7 +34,7 @@ Dokumen ini menjembatani prototipe UI/UX (Vite + React) menjadi aplikasi nyata d
 - UI prototipe (10 modul) sudah menjadi halaman Inertia `/` dan tampil identik dengan prototipe.
 - Login/logout berfungsi; tamu diarahkan ke `/login`.
 - Font self-hosted (@fontsource), tidak lagi mengambil dari CDN (CDN font diblokir di environment ini).
-- `npm run build` dan `npm run types:check` bersih; **79 feature test / 300 assertion** lulus.
+- `npm run build` dan `npm run types:check` bersih; **96 feature test / 371 assertion** lulus.
 - Prototipe Vite asli disimpan di `prototype/` (referensi + test logic).
 
 **Sudah nyata (Fase 1–4, vertical slice):**
@@ -51,9 +51,9 @@ Dokumen ini menjembatani prototipe UI/UX (Vite + React) menjadi aplikasi nyata d
 
 - `docker-compose.yml` di root project: `aiworkforce-reverb` (port host `7011` → `8080`), `aiworkforce-queue` (queue worker), `aiworkforce-scheduler` (`schedule:work`). Ketiga service hidup bersama stack `frontend` di network `fr_network`.
 - **AI**: kontrak `App\Contracts\AgentOrchestrator`, implementasi `FakeOrchestrator` (offline, default) dan `OpenAiOrchestrator` (Chat Completions API, retry 429/5xx, timeout 90 dtk). Binding dipilih di `AppServiceProvider` lewat env.
-  - Tombol **Run with AI** di drawer task → `POST /tasks/{task}/ai` → membuat `agent_runs` status `queued` → job `RunAgentTask` (queue `database`, `tries=3`, backoff `10,60`, timeout 120 dtk).
-  - Job mengisi `agent_runs` (status, driver, model, token in/out, output, error) dan memindahkan task ke `review`. Agent yang di-pause setelah dispatch tidak dijalankan; kill switch `WORKFORCE_AI_ENABLED=false` memblokir endpoint.
-  - Output AI dirender sebagai Markdown yang di-escape (`App\Support\Markdown`), ditampilkan di drawer task (status + model + error).
+    - Tombol **Run with AI** di drawer task → `POST /tasks/{task}/ai` → membuat `agent_runs` status `queued` → job `RunAgentTask` (queue `database`, `tries=3`, backoff `10,60`, timeout 120 dtk).
+    - Job mengisi `agent_runs` (status, driver, model, token in/out, output, error) dan memindahkan task ke `review`. Agent yang di-pause setelah dispatch tidak dijalankan; kill switch `WORKFORCE_AI_ENABLED=false` memblokir endpoint.
+    - Output AI dirender sebagai Markdown yang di-escape (`App\Support\Markdown`), ditampilkan di drawer task (status + model + error).
 - **n8n**: `App\Services\Automation\N8nClient` memanggil `N8N_WEBHOOK_URL/{n8n_workflow_id|workflow.id}` dengan `X-N8N-API-KEY`. Tanpa `N8N_WEBHOOK_URL`, run dicatat `simulated` (tetap sukses lokal). Kegagalan dicatat `failed` + pesan error di session dan activity. `workflow_runs` kini punya kolom `n8n_execution_id` + `error`.
 - **Realtime**: `App\Events\WorkforceUpdated` (`ShouldBroadcast`, channel publik `workforce`, event `workforce.updated`, tanpa payload). Middleware `NotifyWorkforceChange` memancarkan event setelah setiap mutasi non-GET yang berhasil; frontend (`resources/js/echo.ts`, `laravel-echo` + `pusher-js` via Reverb) me-reload props `workforce` di tab lain. Teruji dengan dua tab: aksi di tab A muncul di tab B tanpa reload.
 - **Audit**: middleware `AuditMutations` mencatat semua mutasi (actor, route name, model + id terkait untuk record ber-id integer, payload yang sudah di-redact, IP, user agent) ke `audit_logs`. Halaman Settings → **Activity & audit** menampilkan 40 entri terbaru dari server.
@@ -61,21 +61,27 @@ Dokumen ini menjembatani prototipe UI/UX (Vite + React) menjadi aplikasi nyata d
 - **Scheduler** (`routes/console.php`): prune failed jobs & batches mingguan.
 - `/dashboard` (link bawaan starter) redirect ke `/` (Operations Center); passkey verify redirect ke `/`.
 - Halaman **Settings → Integrations** menampilkan status live dari server (`fake|openai`, model, n8n webhook, Reverb).
-- Test: **79 feature test / 300 assertion** lulus (termasuk `AiAndAutomationTest`: queue, kill switch, agent paused, orchestrator gagal, OpenAI mock, n8n mock, audit redaction + auditable, security headers, broadcast event).
+- Test: **96 feature test / 371 assertion** lulus (termasuk `AiAndAutomationTest`: queue, kill switch, agent paused, orchestrator gagal, OpenAI mock, n8n mock, audit redaction + auditable, security headers, broadcast event, dan `BackendFeaturesTest`: CSV per periode, digest, post-approval executor, signed n8n callback).
 - `scripts/backup-db.sh [out-dir]` — `mariadb-dump` ter-gzip ke `backups/` (retensi 14 file). Sudah diuji dump + restore ke DB yang sama (25 tabel).
+
+**Perbaikan audit prioritas (17 Desember 2026):**
+
+- `ExecuteApprovedAction` mengeksekusi aksi nyata: Approval dengan `content_id` mempublikasikan `content_items` terkait (idempoten, activity Marketing), kategori `Outbound`/`email` mengirim email lewat mailer Laravel, kategori lain mencatat run sukses; job tidak lagi bergantung pada kill switch AI dan mencatat run `failed` lewat hook `failed()` bila eksekusi gagal.
+- Gate publish konten di server: transisi `ContentStatus` dan `TaskStatus` divalidasi (`canTransitionTo`); publish konten wajib Approval berstatus `approved` yang tertaut ke konten saat `require_approval` aktif (default `true`), dan submit review/scheduled otomatis membuat permintaan Approval pending. `require_approval=false` membuka publish langsung.
+- CSV analytics memakai `WorkforceAnalytics::build()` untuk jendela `current`/`previous` yang dipilih (Delivered/Utilization dari task selesai 30 hari di jendela itu).
+- UI Task drawer menonaktifkan transisi ilegal dan copy sidebar tidak lagi menyebut mode prototipe.
+- PHPStan level 7 bersih (0 error), `vendor/bin/pint --test` bersih, `npm run check` bersih.
 
 **Login sementara:** `founder@indoez.ai` + `FOUNDER_PASSWORD` di `.env` (rotasi sebelum production).
 
 **Yang belum nyata:**
 
-- `OPENAI_API_KEY` belum diisi (driver default masih `fake`); n8n belum dijalankan sebagai container — `N8N_WEBHOOK_URL` kosong sehingga run workflow masih `simulated`.
-- Approval gate untuk aksi eksternal: task AI saat ini hanya menghasilkan draft di `review`; **tidak ada** aksi eksternal (email/publish/spend/deploy) yang dieksekusi otomatis. Job yang menjalankan aksi setelah approval belum ada (menu approval saat ini hanya mencatat keputusan).
-- Webhook callback n8n (signed) belum ada; `workflow_runs` diisi dari respons sinkron webhook.
+- `OPENAI_API_KEY` belum diisi (driver default masih `fake`); n8n belum dijalankan sebagai container — `N8N_WEBHOOK_URL` kosong sehingga run workflow masih `simulated`. Callback n8n bertanda tangan HMAC sudah tersedia di `POST /webhooks/n8n/callback`.
+- Kategori approval selain konten dan outbound (`Campaign` spend, `Engineering` deploy, `Brand`) belum terhubung ke layanan eksternal; job hanya mencatat run receipt.
 - Policy/otorisasi granular belum ada — semua route memakai middleware auth+verified, satu peran Founder.
+- Guardrail settings selain `require_approval` dan `daily_digest` (`two_factor`, `audit_log`, `auto_run_low_risk`) baru tersimpan sebagai preferensi; penegakan penuh belum ada.
 - Halaman starter `/settings/profile`, `/settings/security`, `/settings/appearance` masih ada (fitur akun nyata; shell sidebar starter). `dashboard.tsx`, `app-header.tsx`, `placeholder-pattern.tsx` sudah dihapus.
 - Backup belum dijadwalkan otomatis (skrip sudah ada, tinggal cron/host scheduler).
-- `git init` + commit belum dilakukan.
-- PHPStan level 7 masih melaporkan error lama dari starter/model (belum bersih); Pint sudah dijalankan.
 
 ---
 
@@ -194,26 +200,26 @@ Setiap modul: route, controller, form request, action/service, policy, activity 
 
 Tabel utama:
 
-| Tabel | Kolom penting |
-|---|---|
-| `users` | name, email, password, role (`founder`/`operator`), 2FA |
-| `agents` | name, slug, role, department, initials, accent, status, focus, mandate, monthly_target, success_rate, autonomy, skills JSON |
-| `projects` | name, slug, description, status, starts_on, due_on |
-| `tasks` | project_id, agent_id, created_by, title, description, status, priority, source, due_date, completed_at |
-| `approvals` | requested_by_agent_id, title, description, category, risk_level, scope, decision_due_at, status, decided_by, decided_at, decision_note, payload JSON |
-| `workflows` | name, slug, description, status, trigger, nodes, n8n_workflow_id, last_run_at |
-| `workflow_runs` | workflow_id, status, trigger, n8n_execution_id, started_at, finished_at, error, payload |
-| `documents` | title, slug, excerpt, category, author_agent_id, read_minutes, published_at |
-| `document_sections` | document_id, heading, body, sort_order |
-| `document_bookmarks` | user_id, document_id (unique composite) |
-| `leads` | company, contact_name, contact_role, value_idr, stage, source, owner_agent_id, next_step, last_activity_at |
-| `content_items` | title, channel, publish_date, status, owner_agent_id, format, campaign, excerpt, published_at |
-| `activities` | actor_type/actor_id, kind, text, context, subject_type/subject_id, created_at |
-| `settings` | workspace_name, timezone, daily_digest, require_approval, auto_run_low_risk, audit_log, two_factor |
-| `integration_connections` | provider, status (`demo`/`connected`/`off`), config terenkripsi |
-| `audit_logs` | user_id, action, auditable_type/id, before JSON, after JSON, ip, user_agent |
-| `agent_runs` | agent_id, task_id, status, model, input_tokens, output_tokens, cost, output JSON, error |
-| `notifications`, `jobs`, `failed_jobs`, `sessions`, `cache` | tabel standar Laravel |
+| Tabel                                                       | Kolom penting                                                                                                                                        |
+| ----------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `users`                                                     | name, email, password, role (`founder`/`operator`), 2FA                                                                                              |
+| `agents`                                                    | name, slug, role, department, initials, accent, status, focus, mandate, monthly_target, success_rate, autonomy, skills JSON                          |
+| `projects`                                                  | name, slug, description, status, starts_on, due_on                                                                                                   |
+| `tasks`                                                     | project_id, agent_id, created_by, title, description, status, priority, source, due_date, completed_at                                               |
+| `approvals`                                                 | requested_by_agent_id, title, description, category, risk_level, scope, decision_due_at, status, decided_by, decided_at, decision_note, payload JSON |
+| `workflows`                                                 | name, slug, description, status, trigger, nodes, n8n_workflow_id, last_run_at                                                                        |
+| `workflow_runs`                                             | workflow_id, status, trigger, n8n_execution_id, started_at, finished_at, error, payload                                                              |
+| `documents`                                                 | title, slug, excerpt, category, author_agent_id, read_minutes, published_at                                                                          |
+| `document_sections`                                         | document_id, heading, body, sort_order                                                                                                               |
+| `document_bookmarks`                                        | user_id, document_id (unique composite)                                                                                                              |
+| `leads`                                                     | company, contact_name, contact_role, value_idr, stage, source, owner_agent_id, next_step, last_activity_at                                           |
+| `content_items`                                             | title, channel, publish_date, status, owner_agent_id, format, campaign, excerpt, published_at                                                        |
+| `activities`                                                | actor_type/actor_id, kind, text, context, subject_type/subject_id, created_at                                                                        |
+| `settings`                                                  | workspace_name, timezone, daily_digest, require_approval, auto_run_low_risk, audit_log, two_factor                                                   |
+| `integration_connections`                                   | provider, status (`demo`/`connected`/`off`), config terenkripsi                                                                                      |
+| `audit_logs`                                                | user_id, action, auditable_type/id, before JSON, after JSON, ip, user_agent                                                                          |
+| `agent_runs`                                                | agent_id, task_id, status, model, input_tokens, output_tokens, cost, output JSON, error                                                              |
+| `notifications`, `jobs`, `failed_jobs`, `sessions`, `cache` | tabel standar Laravel                                                                                                                                |
 
 Aturan data:
 
@@ -229,18 +235,18 @@ Aturan data:
 
 ## 6. Peta modul → backend
 
-| Modul UI | Route/aksi utama | Aturan penting |
-|---|---|---|
-| Overview | `GET /`, aggregate metrics, delegate | Delegasi membuat task Dian + activity |
-| AI Employees | `GET /agents`, `PATCH /agents/{agent}/status`, `POST /agents/{agent}/instructions` | Agent paused tidak boleh menerima task baru |
-| Tasks & Projects | `GET/POST /tasks`, `PATCH /tasks/{task}/status` | Transisi status tervalidasi; completed mengisi `completed_at`; metrics ikut berubah |
-| Approvals | `GET /approvals`, `POST /approvals/{approval}/decision` | Hanya Founder; reject wajib catatan; keputusan idempoten; audit |
-| Automation | `GET /automation`, `PATCH /workflows/{workflow}/status`, `POST /workflows/{workflow}/run` | Run lewat queue; simpan `workflow_runs`; toggle sinkron ke n8n |
-| Knowledge | `GET /knowledge`, `POST /documents`, `PATCH /documents/{document}/bookmark` | Search server-side; bookmark per user; sections terpisah |
-| Business & CRM | `GET /crm`, `POST /leads`, `PATCH /leads/{lead}/stage` | State machine stage; won memicu onboarding workflow |
-| Marketing | `GET /marketing`, `POST /content`, `PATCH /content/{content}/status` | Draft → review → scheduled → published; publish butuh approval |
-| Analytics | `GET /analytics`, `GET /analytics/export` | Agregat SQL; CSV streamed response |
-| Settings | `GET/PATCH /settings` | Hanya Founder; perubahan dicatat di audit |
+| Modul UI         | Route/aksi utama                                                                          | Aturan penting                                                                                               |
+| ---------------- | ----------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| Overview         | `GET /`, aggregate metrics, delegate                                                      | Delegasi membuat task Dian + activity                                                                        |
+| AI Employees     | `GET /agents`, `PATCH /agents/{agent}/status`, `POST /agents/{agent}/instructions`        | Agent paused tidak boleh menerima task baru                                                                  |
+| Tasks & Projects | `GET/POST /tasks`, `PATCH /tasks/{task}/status`                                           | Transisi status tervalidasi; completed mengisi `completed_at`; metrics ikut berubah                          |
+| Approvals        | `GET /approvals`, `POST /approvals/{approval}/decision`                                   | Hanya Founder; reject wajib catatan; keputusan idempoten; audit; approve menjalankan `ExecuteApprovedAction` |
+| Automation       | `GET /automation`, `PATCH /workflows/{workflow}/status`, `POST /workflows/{workflow}/run` | Run lewat queue; simpan `workflow_runs`; toggle sinkron ke n8n                                               |
+| Knowledge        | `GET /knowledge`, `POST /documents`, `PATCH /documents/{document}/bookmark`               | Search server-side; bookmark per user; sections terpisah                                                     |
+| Business & CRM   | `GET /crm`, `POST /leads`, `PATCH /leads/{lead}/stage`                                    | State machine stage; won memicu onboarding workflow                                                          |
+| Marketing        | `GET /marketing`, `POST /content`, `PATCH /content/{content}/status`                      | Draft → review → scheduled → published; publish butuh Approval `approved` (kecuali `require_approval=false`) |
+| Analytics        | `GET /analytics`, `GET /analytics/export`                                                 | Agregat SQL; CSV dari `WorkforceAnalytics::build()` sesuai jendela `period`                                  |
+| Settings         | `GET/PATCH /settings`                                                                     | Hanya Founder; perubahan dicatat di audit                                                                    |
 
 Gunakan `routes/web.php` + Inertia. Contoh:
 
@@ -300,16 +306,16 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
 ## 9. Migrasi frontend
 
-| Prototipe | Laravel |
-|---|---|
-| `src/pages/*` | `resources/js/pages/*` |
-| `src/components/ui.tsx` | `resources/js/components/ui/*` |
-| `src/index.css` | `resources/css/app.css` |
-| `App.tsx` shell | `resources/js/layouts/AppLayout.tsx` + Inertia persistent layout |
-| `WorkforceContext` + reducer | page props + `useForm`/`router` |
-| `localStorage` | MariaDB |
-| `src/logic.ts` metrics | query/aggregate backend + helper presentasi |
-| `src/logic.test.ts` | pindahkan aturan ke PHP feature/unit test; pertahankan test helper presentasi bila ada |
+| Prototipe                    | Laravel                                                                                |
+| ---------------------------- | -------------------------------------------------------------------------------------- |
+| `src/pages/*`                | `resources/js/pages/*`                                                                 |
+| `src/components/ui.tsx`      | `resources/js/components/ui/*`                                                         |
+| `src/index.css`              | `resources/css/app.css`                                                                |
+| `App.tsx` shell              | `resources/js/layouts/AppLayout.tsx` + Inertia persistent layout                       |
+| `WorkforceContext` + reducer | page props + `useForm`/`router`                                                        |
+| `localStorage`               | MariaDB                                                                                |
+| `src/logic.ts` metrics       | query/aggregate backend + helper presentasi                                            |
+| `src/logic.test.ts`          | pindahkan aturan ke PHP feature/unit test; pertahankan test helper presentasi bila ada |
 
 Yang tetap di client:
 
@@ -361,20 +367,20 @@ Approval follow-up, AI, dan n8n tidak boleh berjalan di request. Tambahkan servi
 
 ```yaml
 worker:
-  image: budhiana/my-frankenphp:1.0.6.2
-  working_dir: /var/www/html/ai_workforce_platform
-  command: php artisan queue:work --sleep=1 --tries=3 --timeout=120
-  volumes:
-    - /home/baban/Projects/aiproject/ai_workforce_platform:/var/www/html/ai_workforce_platform
-  depends_on: [mariadb]
+    image: budhiana/my-frankenphp:1.0.6.2
+    working_dir: /var/www/html/ai_workforce_platform
+    command: php artisan queue:work --sleep=1 --tries=3 --timeout=120
+    volumes:
+        - /home/baban/Projects/aiproject/ai_workforce_platform:/var/www/html/ai_workforce_platform
+    depends_on: [mariadb]
 
 scheduler:
-  image: budhiana/my-frankenphp:1.0.6.2
-  working_dir: /var/www/html/ai_workforce_platform
-  command: php artisan schedule:work
-  volumes:
-    - /home/baban/Projects/aiproject/ai_workforce_platform:/var/www/html/ai_workforce_platform
-  depends_on: [mariadb]
+    image: budhiana/my-frankenphp:1.0.6.2
+    working_dir: /var/www/html/ai_workforce_platform
+    command: php artisan schedule:work
+    volumes:
+        - /home/baban/Projects/aiproject/ai_workforce_platform:/var/www/html/ai_workforce_platform
+    depends_on: [mariadb]
 ```
 
 Sesuaikan `user: "1000:1000"` dan permission `storage/`, `bootstrap/cache/`.

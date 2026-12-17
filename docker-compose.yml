@@ -8,43 +8,44 @@
 name: aiworkforce
 
 x-app: &app
-  image: budhiana/my-frankenphp:1.0.6.2
-  user: "1000:1000"
-  restart: unless-stopped
-  working_dir: /var/www/html/ai_workforce_platform
-  entrypoint: ["sh", "-lc"]
-  # The image healthcheck curls Caddy; these workers do not run Caddy.
-  healthcheck:
-    disable: true
-  volumes:
-    - /home/baban/Projects/aiproject/ai_workforce_platform:/var/www/html/ai_workforce_platform
-  networks:
-    - fr_network
+    image: budhiana/my-frankenphp:1.0.6.2
+    user: '1000:1000'
+    restart: unless-stopped
+    working_dir: /var/www/html/ai_workforce_platform
+    entrypoint: ['sh', '-lc']
+    # The image healthcheck curls Caddy; these workers do not run Caddy.
+    healthcheck:
+        disable: true
+    volumes:
+        - /home/baban/Projects/aiproject/ai_workforce_platform:/var/www/html/ai_workforce_platform
+    networks:
+        - fr_network
 
 services:
-  reverb:
-    <<: *app
-    container_name: aiworkforce-reverb
-    command: >
-      "php artisan config:clear &&
-       php artisan reverb:start --host=0.0.0.0 --port=8080"
-    ports:
-      - "7011:8080"
+    reverb:
+        <<: *app
+        container_name: aiworkforce-reverb
+        command:
+            [
+                'php artisan config:clear && php artisan reverb:start --host=0.0.0.0 --port=8080',
+            ]
+        ports:
+            - '7011:8080'
 
-  queue:
-    <<: *app
-    container_name: aiworkforce-queue
-    command: >
-      "php artisan queue:work --queue=default --tries=3 --backoff=10,60
-       --max-time=3600 --sleep=3"
+    queue:
+        <<: *app
+        container_name: aiworkforce-queue
+        command:
+            [
+                'php artisan queue:work --queue=default --tries=3 --backoff=10,60 --max-time=3600 --sleep=3',
+            ]
 
-  scheduler:
-    <<: *app
-    container_name: aiworkforce-scheduler
-    command: >
-      "php artisan schedule:work"
+    scheduler:
+        <<: *app
+        container_name: aiworkforce-scheduler
+        command: ['php artisan schedule:work']
 
 networks:
-  fr_network:
-    external: true
-    name: fr_network
+    fr_network:
+        external: true
+        name: fr_network

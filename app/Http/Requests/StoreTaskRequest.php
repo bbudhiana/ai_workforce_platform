@@ -41,7 +41,8 @@ class StoreTaskRequest extends FormRequest
     {
         return [
             function (Validator $validator) {
-                $agent = Agent::find($this->input('agentId'));
+                $agentId = $this->input('agentId');
+                $agent = is_string($agentId) ? Agent::find($agentId) : null;
 
                 if ($agent && $agent->status === AgentStatus::Paused) {
                     $validator->errors()->add(

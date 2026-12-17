@@ -19,7 +19,7 @@ export default function AuthSimpleLayout({
                         >
                             <BrandMark size={40} />
                             <span className="text-left">
-                                <span className="block font-display text-[17px] font-bold leading-none tracking-[0.17em] text-white">
+                                <span className="block font-display text-[17px] leading-none font-bold tracking-[0.17em] text-white">
                                     INDOEZ
                                 </span>
                                 <span className="mt-1.5 block font-mono text-[8.5px] tracking-[0.155em] text-dim">

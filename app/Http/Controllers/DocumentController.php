@@ -23,10 +23,17 @@ class DocumentController extends Controller
             'sections.*.body' => ['required', 'string', 'max:4000'],
         ]);
 
-        $document = DB::transaction(function () use ($data) {
-            $words = collect($data['sections'])->sum(
-                fn (array $section) => count(preg_split('/\s+/', trim($section['body']), -1, PREG_SPLIT_NO_EMPTY)),
-            );
+        $sections = (array) $data['sections'];
+
+        $document = DB::transaction(function () use ($data, $sections) {
+            $words = 0;
+            foreach ($sections as $section) {
+                if (! is_array($section)) {
+                    continue;
+                }
+                $parts = preg_split('/\s+/', trim((string) ($section['body'] ?? '')), -1, PREG_SPLIT_NO_EMPTY);
+                $words += is_array($parts) ? count($parts) : 0;
+            }
 
             $document = Document::create([
                 'id' => 'doc-'.Str::lower((string) Str::ulid()),
@@ -38,10 +45,13 @@ class DocumentController extends Controller
                 'read_minutes' => max(2, (int) ceil($words / 180)),
             ]);
 
-            foreach ($data['sections'] as $index => $section) {
+            foreach ($sections as $index => $section) {
+                if (! is_array($section)) {
+                    continue;
+                }
                 $document->sections()->create([
-                    'heading' => $section['heading'],
-                    'body' => $section['body'],
+                    'heading' => (string) ($section['heading'] ?? ''),
+                    'body' => (string) ($section['body'] ?? ''),
                     'sort_order' => $index,
                 ]);
             }

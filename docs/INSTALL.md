@@ -54,23 +54,23 @@ MariaDB (container `mariadb`)  ──► DB `ai_workforce`
 
 Komponen yang **wajib** ada:
 
-| Komponen | Fungsi | Tanpa ini |
-|---|---|---|
-| PHP 8.3+ (di sini PHP 8.5 di container FrankenPHP) | Menjalankan Laravel | — |
-| MariaDB / MySQL | Data domain | Aplikasi tidak bisa login/simpan apa pun |
-| Node.js 20+ + npm | Build asset React (hanya saat build, bukan runtime) | Halaman blank / asset 404 |
-| Web server dengan `public/` sebagai root | Serve aplikasi | — |
-| Queue worker | Menjalankan AI job & pasca-approval | "Run with AI" tidak pernah selesai |
-| Scheduler | Digest harian & housekeeping | Tidak ada email digest |
+| Komponen                                           | Fungsi                                              | Tanpa ini                                |
+| -------------------------------------------------- | --------------------------------------------------- | ---------------------------------------- |
+| PHP 8.3+ (di sini PHP 8.5 di container FrankenPHP) | Menjalankan Laravel                                 | —                                        |
+| MariaDB / MySQL                                    | Data domain                                         | Aplikasi tidak bisa login/simpan apa pun |
+| Node.js 20+ + npm                                  | Build asset React (hanya saat build, bukan runtime) | Halaman blank / asset 404                |
+| Web server dengan `public/` sebagai root           | Serve aplikasi                                      | —                                        |
+| Queue worker                                       | Menjalankan AI job & pasca-approval                 | "Run with AI" tidak pernah selesai       |
+| Scheduler                                          | Digest harian & housekeeping                        | Tidak ada email digest                   |
 
 Komponen yang **opsional** (bisa mix-and-match):
 
-| Komponen | Fungsi | Alternatif tanpa ini |
-|---|---|---|
-| Reverb | Realtime reload antar-tab | Halaman tetap jalan, cukup refresh manual |
-| OpenAI API key | Agen benar-benar menghasilkan output | Driver `fake` (offline, output dummy) |
-| n8n | Menjalankan workflow sungguhan | Run workflow dicatat `simulated` (tetap sukses lokal) |
-| SMTP | Email digest & reset password | `MAIL_MAILER=log` (email hanya masuk log) |
+| Komponen       | Fungsi                               | Alternatif tanpa ini                                  |
+| -------------- | ------------------------------------ | ----------------------------------------------------- |
+| Reverb         | Realtime reload antar-tab            | Halaman tetap jalan, cukup refresh manual             |
+| OpenAI API key | Agen benar-benar menghasilkan output | Driver `fake` (offline, output dummy)                 |
+| n8n            | Menjalankan workflow sungguhan       | Run workflow dicatat `simulated` (tetap sukses lokal) |
+| SMTP           | Email digest & reset password        | `MAIL_MAILER=log` (email hanya masuk log)             |
 
 Yang tidak boleh dilakukan:
 
@@ -86,15 +86,15 @@ Yang tidak boleh dilakukan:
 
 **Minimal (semua dalam satu server/Docker):**
 
-| Komponen | Versi / catatan |
-|---|---|
-| Docker + Docker Compose v2 | `docker compose version` → v2.x |
-| CPU/RAM | 2 vCPU / 2 GB RAM cukup untuk 5 container (app, reverb, queue, scheduler, mariadb) |
-| Disk | 5 GB (image + DB + log + backup) |
-| Port | 80/443 (atau port host lain saat lokal, mis. 7003 untuk app dan 7011 untuk Reverb) |
-| PHP (di dalam container) | ≥ 8.3 dengan ekstensi: `pdo_mysql`, `mbstring`, `openssl`, `xml`, `curl`, `zip`, `intl` |
-| Node.js + npm | Node ≥ 20 (build asset; tidak perlu di server production bila build dilakukan di CI) |
-| Composer | v2 |
+| Komponen                   | Versi / catatan                                                                         |
+| -------------------------- | --------------------------------------------------------------------------------------- |
+| Docker + Docker Compose v2 | `docker compose version` → v2.x                                                         |
+| CPU/RAM                    | 2 vCPU / 2 GB RAM cukup untuk 5 container (app, reverb, queue, scheduler, mariadb)      |
+| Disk                       | 5 GB (image + DB + log + backup)                                                        |
+| Port                       | 80/443 (atau port host lain saat lokal, mis. 7003 untuk app dan 7011 untuk Reverb)      |
+| PHP (di dalam container)   | ≥ 8.3 dengan ekstensi: `pdo_mysql`, `mbstring`, `openssl`, `xml`, `curl`, `zip`, `intl` |
+| Node.js + npm              | Node ≥ 20 (build asset; tidak perlu di server production bila build dilakukan di CI)    |
+| Composer                   | v2                                                                                      |
 
 Di lingkungan ini image `budhiana/my-frankenphp:1.0.6.2` sudah berisi PHP 8.5 + Node 26 + Composer 2.11, jadi Anda hanya butuh Docker di host.
 
@@ -113,14 +113,14 @@ php -v && composer --version && node -v && npm -v && mysql --version
 
 Kumpulkan ini dulu supaya tidak bolak-balik mengedit `.env`:
 
-| Nilai | Cara mendapatkan |
-|---|---|
-| Password user DB `aiworkforce` | Buat sendiri: minimal 24 karakter acak, mis. `openssl rand -base64 32` |
-| Password Founder | Buat sendiri: minimal 12 karakter campuran (production mewajibkan ini) |
-| `OPENAI_API_KEY` | https://platform.openai.com/api-keys (opsional; kosongkan untuk mode `fake`) |
-| URL webhook n8n | Dari n8n → Workflow → Webhook node → Production URL, mis. `https://n8n.example.com/webhook` |
-| `N8N_CALLBACK_SECRET` | Buat sendiri: `openssl rand -hex 32` |
-| Konfigurasi SMTP | Dari provider email (opsional; tanpa ini gunakan `MAIL_MAILER=log`) |
+| Nilai                          | Cara mendapatkan                                                                            |
+| ------------------------------ | ------------------------------------------------------------------------------------------- |
+| Password user DB `aiworkforce` | Buat sendiri: minimal 24 karakter acak, mis. `openssl rand -base64 32`                      |
+| Password Founder               | Buat sendiri: minimal 12 karakter campuran (production mewajibkan ini)                      |
+| `OPENAI_API_KEY`               | https://platform.openai.com/api-keys (opsional; kosongkan untuk mode `fake`)                |
+| URL webhook n8n                | Dari n8n → Workflow → Webhook node → Production URL, mis. `https://n8n.example.com/webhook` |
+| `N8N_CALLBACK_SECRET`          | Buat sendiri: `openssl rand -hex 32`                                                        |
+| Konfigurasi SMTP               | Dari provider email (opsional; tanpa ini gunakan `MAIL_MAILER=log`)                         |
 
 > **Jangan pakai password `root` MariaDB untuk aplikasi.** User aplikasi harus punya hak hanya pada database `ai_workforce`.
 
@@ -307,12 +307,12 @@ N8N_API_KEY=
 N8N_CALLBACK_SECRET=
 ```
 
-| Variabel | Efek |
-|---|---|
+| Variabel                     | Efek                                                                                                                                 |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
 | `WORKFORCE_AI_ENABLED=false` | Kill switch total: semua job AI berhenti, endpoint `POST /tasks/{task}/ai` ditolak, digest dilewati. Bisa diubah tanpa deploy ulang. |
-| `WORKFORCE_AI_DRIVER=fake` | Orchestrator offline; output dummy berlabel; cocok untuk develop/demo. |
-| `WORKFORCE_AI_DRIVER=openai` | Panggilan nyata ke Chat Completions API; butuh `OPENAI_API_KEY`. |
-| `N8N_WEBHOOK_URL` | Base URL webhook n8n. Run memanggil `{N8N_WEBHOOK_URL}/{n8n_workflow_id atau id workflow}`. Kosong → `simulated`. |
+| `WORKFORCE_AI_DRIVER=fake`   | Orchestrator offline; output dummy berlabel; cocok untuk develop/demo.                                                               |
+| `WORKFORCE_AI_DRIVER=openai` | Panggilan nyata ke Chat Completions API; butuh `OPENAI_API_KEY`.                                                                     |
+| `N8N_WEBHOOK_URL`            | Base URL webhook n8n. Run memanggil `{N8N_WEBHOOK_URL}/{n8n_workflow_id atau id workflow}`. Kosong → `simulated`.                    |
 
 ### 3.6 Kalender & zona waktu
 
@@ -416,9 +416,9 @@ Harus: users=1, agents=5, tasks=10.
 ### 5.3 Catatan jika migrasi gagal
 
 - `Table 'x' already exists`: database bekas instalasi lain. Hanya di environment non-production dan bila Anda yakin datanya boleh hilang:
-  ```bash
-  docker exec frankenphp sh -lc 'cd /var/www/html/ai_workforce_platform && php artisan migrate:fresh --seed --force'
-  ```
+    ```bash
+    docker exec frankenphp sh -lc 'cd /var/www/html/ai_workforce_platform && php artisan migrate:fresh --seed --force'
+    ```
 - `Access denied for user`: kembali ke Tahap 2 & 3.2.
 - `could not find driver`: ekstensi `pdo_mysql` tidak ada di PHP runtime — pakai image yang benar.
 
@@ -472,11 +472,11 @@ Lalu buka `http://localhost:8000`. Untuk production tanpa Docker gunakan Nginx/C
 
 Tiga service ini didefinisikan di `docker-compose.yml` project:
 
-| Service | Container | Peran |
-|---|---|---|
-| `reverb` | `aiworkforce-reverb` | WebSocket server (host port `7011` → `8080`) |
-| `queue` | `aiworkforce-queue` | Menjalankan job: `RunAgentTask`, `ExecuteApprovedAction`, broadcast |
-| `scheduler` | `aiworkforce-scheduler` | `schedule:work`: digest harian, prune queue mingguan |
+| Service     | Container               | Peran                                                               |
+| ----------- | ----------------------- | ------------------------------------------------------------------- |
+| `reverb`    | `aiworkforce-reverb`    | WebSocket server (host port `7011` → `8080`)                        |
+| `queue`     | `aiworkforce-queue`     | Menjalankan job: `RunAgentTask`, `ExecuteApprovedAction`, broadcast |
+| `scheduler` | `aiworkforce-scheduler` | `schedule:work`: digest harian, prune queue mingguan                |
 
 ### 7.1 Jalankan
 
@@ -574,12 +574,12 @@ Semua langkah ini opsional per komponen. Setiap kali selesai mengubah `.env`, ja
 ### 9.1 OpenAI (agen menghasilkan output nyata)
 
 1. Isi di `.env`:
-   ```dotenv
-   WORKFORCE_AI_DRIVER=openai
-   OPENAI_API_KEY=sk-...
-   OPENAI_MODEL=gpt-4o-mini        # sesuaikan model yang tersedia di akun Anda
-   OPENAI_TIMEOUT=90
-   ```
+    ```dotenv
+    WORKFORCE_AI_DRIVER=openai
+    OPENAI_API_KEY=sk-...
+    OPENAI_MODEL=gpt-4o-mini        # sesuaikan model yang tersedia di akun Anda
+    OPENAI_TIMEOUT=90
+    ```
 2. Terapkan: `php artisan config:cache` lalu `docker restart aiworkforce-queue`.
 3. Verifikasi di **Settings → Integrations**: OpenAI API harus hijau dan menampilkan `openai · <model>`.
 4. Jalankan "Run with AI" pada satu task. Output disimpan di `agent_runs` (model, token in/out, output) dan task pindah ke `review`.
@@ -588,6 +588,7 @@ Semua langkah ini opsional per komponen. Setiap kali selesai mengubah `.env`, ja
 **Kill switch darurat:** ubah `WORKFORCE_AI_ENABLED=false` → `config:cache` → restart queue. Semua job AI langsung tidak dieksekusi; endpoint AI menolak.
 
 **Biaya & keamanan:**
+
 - Setiap run memakai token berbayar di akun OpenAI Anda. Batasi model ke yang murah untuk default.
 - Data yang dikirim ke OpenAI: judul task, project, priority, due, deskripsi task, serta nama/role/mandat agen. Jangan menaruh rahasia di deskripsi task.
 
@@ -599,41 +600,47 @@ Semua langkah ini opsional per komponen. Setiap kali selesai mengubah `.env`, ja
 
 1. Di n8n, buat workflow dengan **Webhook node** (method `POST`). Catat URL production-nya.
 2. Di `.env`:
-   ```dotenv
-   N8N_WEBHOOK_URL=https://n8n.example.com/webhook
-   N8N_BASE_URL=https://n8n.example.com     # untuk tombol "Open n8n"
-   N8N_API_KEY=<api key n8n>                 # dikirim sebagai header X-N8N-API-KEY
-   N8N_CALLBACK_SECRET=$(openssl rand -hex 32)
-   ```
+    ```dotenv
+    N8N_WEBHOOK_URL=https://n8n.example.com/webhook
+    N8N_BASE_URL=https://n8n.example.com     # untuk tombol "Open n8n"
+    N8N_API_KEY=<api key n8n>                 # dikirim sebagai header X-N8N-API-KEY
+    N8N_CALLBACK_SECRET=$(openssl rand -hex 32)
+    ```
 3. Terapkan: `config:cache` + `docker restart aiworkforce-queue`.
 4. Pemetaan workflow: setiap baris `workflows` punya id (`wf-1` … `wf-6`) dan `n8n_workflow_id` (nullable). Webhook dipanggil ke `{N8N_WEBHOOK_URL}/{n8n_workflow_id ?: workflow.id}`.
-   - Cukup buat satu webhook per workflow dengan path `wf-1`, `wf-2`, dst., **atau** isi kolom `n8n_workflow_id`:
-     ```bash
-     docker exec mariadb mariadb -uaiworkforce -p'<password-kuat>' ai_workforce \
-       -e "UPDATE workflows SET n8n_workflow_id='<id-di-n8n>' WHERE id='wf-1';"
-     ```
+    - Cukup buat satu webhook per workflow dengan path `wf-1`, `wf-2`, dst., **atau** isi kolom `n8n_workflow_id`:
+        ```bash
+        docker exec mariadb mariadb -uaiworkforce -p'<password-kuat>' ai_workforce \
+          -e "UPDATE workflows SET n8n_workflow_id='<id-di-n8n>' WHERE id='wf-1';"
+        ```
 5. Pesan yang dikirim ke n8n: `{"workflow":"wf-1","name":"...","workflow_run_id":123}`.
 6. **Callback (opsional):** agar status run berubah dari `running` ke `success`/`failed` saat n8n selesai, tambahkan HTTP Request node di akhir workflow n8n:
 
-   ```
-   POST https://$DOMAIN/webhooks/n8n/callback
-   Header: Content-Type: application/json
-   Header: X-N8N-Signature: <HMAC-SHA256 hex dari body mentah, pakai N8N_CALLBACK_SECRET>
-   Body: {"execution_id": "<id eksekusi n8n>", "status": "success"}   # atau "failed" + "error"
-   ```
+    ```
+    POST https://$DOMAIN/webhooks/n8n/callback
+    Header: Content-Type: application/json
+    Header: X-N8N-Signature: <HMAC-SHA256 hex dari body mentah, pakai N8N_CALLBACK_SECRET>
+    Body: {"execution_id": "<id eksekusi n8n>", "status": "success"}   # atau "failed" + "error"
+    ```
 
-   Endpoint ini **tidak** memakai session; autentikasinya adalah HMAC-SHA256 dari body mentah dengan `N8N_CALLBACK_SECRET` (fallback ke `N8N_API_KEY`). Body tidak cocok → `401`; secret belum diisi → `503`; execution_id tak dikenal → `404`.
+    Endpoint ini **tidak** memakai session; autentikasinya adalah HMAC-SHA256 dari body mentah dengan `N8N_CALLBACK_SECRET` (fallback ke `N8N_API_KEY`). Body tidak cocok → `401`; secret belum diisi → `503`; execution_id tak dikenal → `404`.
 
-   Contoh perhitungan signature di n8n (Code node, crypto builtin):
+    Contoh perhitungan signature di n8n (Code node, crypto builtin):
 
-   ```js
-   const crypto = require('crypto');
-   const body = JSON.stringify({ execution_id: $json.executionId, status: 'success' });
-   const signature = crypto.createHmac('sha256', '<N8N_CALLBACK_SECRET>').update(body).digest('hex');
-   return [{ json: { body, signature } }];
-   ```
+    ```js
+    const crypto = require('crypto');
+    const body = JSON.stringify({
+        execution_id: $json.executionId,
+        status: 'success',
+    });
+    const signature = crypto
+        .createHmac('sha256', '<N8N_CALLBACK_SECRET>')
+        .update(body)
+        .digest('hex');
+    return [{ json: { body, signature } }];
+    ```
 
-   Lalu HTTP Request node: kirim `body` sebagai **raw** body dan header `X-N8N-Signature: {{ $json.signature }}`.
+    Lalu HTTP Request node: kirim `body` sebagai **raw** body dan header `X-N8N-Signature: {{ $json.signature }}`.
 
 **Keamanan:** siapa pun yang bisa memanggil webhook n8n Anda bisa memicu workflow. Batasi dengan autentikasi basic/header di sisi n8n atau firewall IP.
 
@@ -641,16 +648,16 @@ Semua langkah ini opsional per komponen. Setiap kali selesai mengubah `.env`, ja
 
 - Lokal sudah dikonfigurasi (Tahap 3.7 + service `reverb` di `docker-compose.yml`).
 - Production dengan HTTPS: Reverb harus di belakang TLS. Dua opsi umum:
-  1. Reverse proxy (Caddy/Nginx) di `wss://$DOMAIN/reverb` → container `reverb:8080`, lalu:
-     ```dotenv
-     VITE_REVERB_HOST=$DOMAIN
-     VITE_REVERB_PORT=443
-     VITE_REVERB_SCHEME=https
-     REVERB_HOST=reverb
-     REVERB_PORT=8080
-     REVERB_SCHEME=http
-     ```
-  2. Publikasi port terpisah (mis. `7011:8080`) + TLS sendiri — kurang disarankan jika ada firewall.
+    1. Reverse proxy (Caddy/Nginx) di `wss://$DOMAIN/reverb` → container `reverb:8080`, lalu:
+        ```dotenv
+        VITE_REVERB_HOST=$DOMAIN
+        VITE_REVERB_PORT=443
+        VITE_REVERB_SCHEME=https
+        REVERB_HOST=reverb
+        REVERB_PORT=8080
+        REVERB_SCHEME=http
+        ```
+    2. Publikasi port terpisah (mis. `7011:8080`) + TLS sendiri — kurang disarankan jika ada firewall.
 - Setelah mengubah `VITE_*`: `npm run build`.
 - Bila realtime tidak dipakai: kosongkan `VITE_REVERB_APP_KEY` dan set `BROADCAST_CONNECTION=null`, lalu `npm run build`. Aplikasi tetap berfungsi; tab lain perlu refresh manual.
 
@@ -661,9 +668,9 @@ Scheduler menjalankan `php artisan workforce:digest` setiap hari jam **07:00** p
 1. Isi `MAIL_*` dengan SMTP nyata (Tahap 3.3).
 2. Pastikan setting workspace `daily_digest = true` (default di Settings → Workspace; bisa di-toggle dari UI).
 3. Uji:
-   ```bash
-   docker exec frankenphp sh -lc 'cd /var/www/html/ai_workforce_platform && php artisan workforce:digest'
-   ```
+    ```bash
+    docker exec frankenphp sh -lc 'cd /var/www/html/ai_workforce_platform && php artisan workforce:digest'
+    ```
 4. Isi email: jumlah agen aktif, task selesai 24 jam terakhir, daftar approval pending (judul, due, risiko), tanggal dalam zona workspace.
 5. Bila `WORKFORCE_AI_ENABLED=false` atau `daily_digest=false`, command selesai tanpa mengirim email (by design).
 
@@ -698,12 +705,12 @@ Scheduler menjalankan `php artisan workforce:digest` setiap hari jam **07:00** p
 
 ### 10.4 Rotasi kunci
 
-| Kunci | Cara rotasi |
-|---|---|
-| `APP_KEY` | Sampai data terenkripsi tidak penting: `php artisan key:generate` (semua session/cookie invalid). Untuk production, rencanakan dengan benar — `APP_KEY` dipakai untuk enkripsi cookie & data sensitif. |
-| `OPENAI_API_KEY` | Ganti di `.env` → `config:cache` → restart `aiworkforce-queue`. |
-| `N8N_CALLBACK_SECRET` | Ganti di `.env` + di n8n → `config:cache`. |
-| Password DB | `ALTER USER 'aiworkforce'@'%' IDENTIFIED BY '<baru>';` lalu update `.env` → `config:cache`. |
+| Kunci                 | Cara rotasi                                                                                                                                                                                            |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `APP_KEY`             | Sampai data terenkripsi tidak penting: `php artisan key:generate` (semua session/cookie invalid). Untuk production, rencanakan dengan benar — `APP_KEY` dipakai untuk enkripsi cookie & data sensitif. |
+| `OPENAI_API_KEY`      | Ganti di `.env` → `config:cache` → restart `aiworkforce-queue`.                                                                                                                                        |
+| `N8N_CALLBACK_SECRET` | Ganti di `.env` + di n8n → `config:cache`.                                                                                                                                                             |
+| Password DB           | `ALTER USER 'aiworkforce'@'%' IDENTIFIED BY '<baru>';` lalu update `.env` → `config:cache`.                                                                                                            |
 
 ---
 
@@ -713,12 +720,12 @@ Alur kerja yang didukung (semua aturan ditegakkan di server):
 
 1. **Delegate work** (Overview) atau **New task** (Tasks & Projects) → pilih agen, prioritas, tanggal jatuh tempo.
 2. Agen mengerjakan task: tombol **Run with AI** (bila AI aktif) membuat draft di `review`. Tanpa AI, perubahan status dilakukan manual: `backlog → in_progress → review → completed`.
-3. **Approvals**: setiap aksi eksternal (publish, kirim proposal, spend, deploy) menunggu keputusan Founder. Approve → job `ExecuteApprovedAction` mencatat eksekusi; reject mencatat keputusan dengan catatan (catatan opsional di server, disarankan diisi). Keputusan tidak bisa diubah dua kali.
+3. **Approvals**: setiap aksi eksternal (publish, kirim proposal, spend, deploy) menunggu keputusan Founder. Approve → job `ExecuteApprovedAction` mengeksekusi aksi (konten tertaut dipublikasikan; kategori `Outbound`/`email` dikirim lewat mailer terkonfigurasi; kategori lain dicatat sebagai run sukses); reject mencatat keputusan dengan catatan (catatan opsional di server, disarankan diisi). Keputusan tidak bisa diubah dua kali.
 4. **Agents**: pause agen memblokir task baru & instruksi untuk agen itu. Instruksi Founder menjadi task baru.
 5. **CRM**: lead `new → qualified → proposal → negotiation → won` (satu tahap per aksi).
-6. **Marketing**: konten `draft → review → scheduled → published`; publish adalah langkah terpisah yang dipicu Founder dari UI ("Publish now"). Belum ada record approval di server untuk content — jika butuh keputusan tercatat, buat baris Approval lewat alur approval.
+6. **Marketing**: konten `draft → review → scheduled → published`; transisi divalidasi di server. Saat `require_approval` aktif, memindahkan konten ke review/scheduled membuat permintaan Approval tertaut (`content_id`), dan publish hanya diizinkan setelah Approval disetujui (atau setelah `require_approval` dimatikan di Settings). Approve permintaan konten langsung mempublikasikannya lewat `ExecuteApprovedAction`.
 7. **Automation**: toggle status & run manual; lihat hasil di `Last result`.
-8. **Analytics**: pilih jendela 30 hari (current/previous) → KPI, grafik mingguan, beban agen, tabel produktivitas; **Export CSV** dari server.
+8. **Analytics**: pilih jendela 30 hari (current/previous) → KPI, grafik mingguan, beban agen, tabel produktivitas; **Export CSV** dari server memakai jendela terpilih (kolom `Delivered`/`Utilization %` dihitung dari task selesai di jendela itu).
 9. **Settings**: nama workspace, timezone, guardrail (require approval, auto-run low risk, daily digest, audit log, 2FA), status integrasi, dan **Activity & audit** (40 entri terbaru).
 
 Aturan penting yang tidak bisa diakali dari UI:
@@ -739,17 +746,18 @@ Aturan penting yang tidak bisa diakali dari UI:
 1. Arahkan DNS `$DOMAIN` ke IP server.
 2. Tambahkan blok Caddy untuk domain (di dalam container ini, Caddyfile `/home/baban/Projects/frontend/Caddyfile`):
 
-   ```
-   $DOMAIN {
-       root * /var/www/html/ai_workforce_platform/public
-       encode zstd br gzip
-       try_files {path} {path}/ /index.php?{query}
-       php_server
-       file_server
-   }
-   ```
+    ```
+    $DOMAIN {
+        root * /var/www/html/ai_workforce_platform/public
+        encode zstd br gzip
+        try_files {path} {path}/ /index.php?{query}
+        php_server
+        file_server
+    }
+    ```
 
-   HTTPS otomatis disediakan Caddy (pastikan `auto_https` tidak dimatikan untuk blog ini; konfigurasi global server saat ini `auto_https off` — untuk production, gunakan instance Caddy terpisah atau aktifkan HTTPS dengan sertifikat/sertifikat sendiri).
+    HTTPS otomatis disediakan Caddy (pastikan `auto_https` tidak dimatikan untuk blog ini; konfigurasi global server saat ini `auto_https off` — untuk production, gunakan instance Caddy terpisah atau aktifkan HTTPS dengan sertifikat/sertifikat sendiri).
+
 3. Jika port 80/443 tersedia di host, publish port 80 & 443 ke container web server.
 4. Update `.env`: `APP_URL=https://$DOMAIN`, `VITE_REVERB_HOST=$DOMAIN`, `VITE_REVERB_PORT=443`, `VITE_REVERB_SCHEME=https` (bila Reverb di belakang proxy), lalu `npm run build`.
 5. Verifikasi: `curl -sI https://$DOMAIN/login` → 200, header `Strict-Transport-Security` dapat ditambahkan di Caddy (middleware SecurityHeaders sudah menambahkan `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`).
@@ -777,45 +785,46 @@ Dataset demo berguna untuk mencoba aplikasi, tetapi untuk pemakaian nyata Anda m
 
 1. Pastikan `.env` berisi `FOUNDER_EMAIL`/`FOUNDER_PASSWORD` final.
 2. **Hanya di environment yang datanya boleh hilang:**
-   ```bash
-   docker exec frankenphp sh -lc 'cd /var/www/html/ai_workforce_platform && php artisan migrate:fresh --force'
-   ```
+    ```bash
+    docker exec frankenphp sh -lc 'cd /var/www/html/ai_workforce_platform && php artisan migrate:fresh --force'
+    ```
 3. Buat lagi Founder + setting workspace tanpa demo. Buat file sementara `bootstrap-admin.php` **di `/tmp` host** lalu jalankan dengan bootstrap Laravel di dalam container (pola ini sudah diuji: mencetak `users=1 agents=5`):
 
-   ```bash
-   cat > /tmp/bootstrap-admin.php <<'PHP'
-   <?php
-   require '/var/www/html/ai_workforce_platform/vendor/autoload.php';
-   $app = require '/var/www/html/ai_workforce_platform/bootstrap/app.php';
-   $app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
+    ```bash
+    cat > /tmp/bootstrap-admin.php <<'PHP'
+    <?php
+    require '/var/www/html/ai_workforce_platform/vendor/autoload.php';
+    $app = require '/var/www/html/ai_workforce_platform/bootstrap/app.php';
+    $app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
 
-   App\Models\User::updateOrCreate(
-       ['email' => config('workforce.founder.email')],
-       [
-           'name' => 'Founder',
-           'password' => Illuminate\Support\Facades\Hash::make(config('workforce.founder.password')),
-           'email_verified_at' => now(),
-       ],
-   );
+    App\Models\User::updateOrCreate(
+        ['email' => config('workforce.founder.email')],
+        [
+            'name' => 'Founder',
+            'password' => Illuminate\Support\Facades\Hash::make(config('workforce.founder.password')),
+            'email_verified_at' => now(),
+        ],
+    );
 
-   App\Models\Setting::updateOrCreate(['id' => 1], [
-       'workspace_name' => 'IndoEZ HQ',
-       'timezone' => 'Asia/Jakarta (GMT+7)',
-       'require_approval' => true,
-       'two_factor' => true,
-       'audit_log' => true,
-       'auto_run_low_risk' => false,
-       'daily_digest' => true,
-   ]);
+    App\Models\Setting::updateOrCreate(['id' => 1], [
+        'workspace_name' => 'IndoEZ HQ',
+        'timezone' => 'Asia/Jakarta (GMT+7)',
+        'require_approval' => true,
+        'two_factor' => true,
+        'audit_log' => true,
+        'auto_run_low_risk' => false,
+        'daily_digest' => true,
+    ]);
 
-   echo "Founder + workspace settings created.\n";
-   PHP
+    echo "Founder + workspace settings created.\n";
+    PHP
 
-   docker cp /tmp/bootstrap-admin.php frankenphp:/tmp/bootstrap-admin.php
-   docker exec frankenphp sh -lc 'cd /var/www/html/ai_workforce_platform && php /tmp/bootstrap-admin.php'
-   ```
+    docker cp /tmp/bootstrap-admin.php frankenphp:/tmp/bootstrap-admin.php
+    docker exec frankenphp sh -lc 'cd /var/www/html/ai_workforce_platform && php /tmp/bootstrap-admin.php'
+    ```
 
-   > **Catatan:** `php artisan tinker` di image ini gagal karena direktori history PsySH (`/config`) tidak bisa ditulis user `1000:1000`. Gunakan pola `php -r` / file bootstrap di atas (menu tidak perlu artefak permanen di repo) untuk operasi satu-off, atau buat command artisan kecil (mis. `app/Console/Commands/BootstrapAdmin.php`) bila operasi serupa akan sering dipakai.
+    > **Catatan:** `php artisan tinker` di image ini gagal karena direktori history PsySH (`/config`) tidak bisa ditulis user `1000:1000`. Gunakan pola `php -r` / file bootstrap di atas (menu tidak perlu artefak permanen di repo) untuk operasi satu-off, atau buat command artisan kecil (mis. `app/Console/Commands/BootstrapAdmin.php`) bila operasi serupa akan sering dipakai.
+
 4. Tanpa data demo, halaman Overview/Analytics menghitung dari data nyata (0 task → KPI 0 / "No deliveries yet", yang normal).
 
 > **Jangan** menjalankan `migrate:fresh` pada instalasi yang sudah berisi data yang ingin dipertahankan. Selalu ambil backup dulu (Tahap 13).
@@ -881,14 +890,14 @@ docker restart aiworkforce-queue aiworkforce-scheduler aiworkforce-reverb
 
 ### 14.2 Monitoring
 
-| Apa | Perintah |
-|---|---|
-| Log Laravel | `tail -f "$APP_DIR/storage/logs/laravel.log"` |
-| Job gagal | `docker exec frankenphp sh -lc 'cd /var/www/html/ai_workforce_platform && php artisan queue:failed'` |
-| Retry job gagal | `php artisan queue:retry all` |
-| Status workers | `docker compose ps` / `docker logs --tail 50 aiworkforce-queue` |
-| Kesehatan HTTP | `curl -fsS http://localhost:7003/up` (route health `/up` bawaan Laravel) |
-| Scheduler | `docker logs --tail 20 aiworkforce-scheduler` |
+| Apa             | Perintah                                                                                             |
+| --------------- | ---------------------------------------------------------------------------------------------------- |
+| Log Laravel     | `tail -f "$APP_DIR/storage/logs/laravel.log"`                                                        |
+| Job gagal       | `docker exec frankenphp sh -lc 'cd /var/www/html/ai_workforce_platform && php artisan queue:failed'` |
+| Retry job gagal | `php artisan queue:retry all`                                                                        |
+| Status workers  | `docker compose ps` / `docker logs --tail 50 aiworkforce-queue`                                      |
+| Kesehatan HTTP  | `curl -fsS http://localhost:7003/up` (route health `/up` bawaan Laravel)                             |
+| Scheduler       | `docker logs --tail 20 aiworkforce-scheduler`                                                        |
 
 Housekeeping otomatis (scheduler): `queue:prune-failed` dan `queue:prune-batches` mingguan.
 
@@ -903,41 +912,50 @@ Housekeeping otomatis (scheduler): `queue:prune-failed` dan `queue:prune-batches
 ## Troubleshooting
 
 ### Halaman 500 / "Class not found"
+
 - `composer install` belum lengkap, atau `APP_KEY` kosong. Jalankan `php artisan key:generate` dan cek `storage/logs/laravel.log`.
 
 ### 302 loop ke `/login` setelah login berhasil
+
 - `SESSION_DRIVER=database` tapi tabel `sessions` belum ada → jalankan `php artisan migrate --force`.
 - `APP_URL` tidak cocok dengan domain yang diakses → sesuaikan.
 - Jam server melenceng jauh → cookie/session invalid.
 
 ### Login gagal padahal password benar
+
 - Akun belum di-seed dengan `FOUNDER_EMAIL` yang sama, atau `FOUNDER_PASSWORD` berisi tanda kutip. Cek:
   `docker exec mariadb mariadb -uaiworkforce -p'...' ai_workforce -e "SELECT email FROM users;"`
 - Password tersimpan hash bcrypt; pastikan Anda mengetik password asli (bukan hash).
 
 ### Asset tidak muncul / halaman blank (CSS/JS 404)
+
 - `npm run build` belum dijalankan setelah clone/pull, atau folder `public/build` tidak ikut ter-mount.
 - `VITE_*` berubah tapi belum rebuild: jalankan `npm run build`.
 
 ### "Run with AI" tetap loading / tidak selesai
+
 - Queue worker mati: `docker compose ps` → `aiworkforce-queue` harus Up; cek `docker logs aiworkforce-queue`.
 - `QUEUE_CONNECTION=database` dan tabel `jobs` belum ada → `php artisan migrate`.
 - `WORKFORCE_AI_ENABLED=false` → endpoint menolak; ubah lalu `config:cache`.
 - Driver `openai` tanpa key → run `failed` dengan pesan `OPENAI_API_KEY is not configured`.
 
 ### Run OpenAI gagal 401/429
+
 - 401: key salah/kedaluwarsa. 429/5xx: retry otomatis 2× lalu gagal; cek saldo/kuota dan model di akun OpenAI. Ubah `OPENAI_MODEL` bila model tidak tersedia.
 
 ### Workflow run selalu `simulated`
+
 - `N8N_WEBHOOK_URL` kosong (disengaja). Isi di `.env`, `config:cache`, restart queue.
 
 ### Realtime tidak jalan (tab lain tidak reload)
+
 - `VITE_REVERB_APP_KEY` kosong atau build lama: isi + `npm run build`.
 - `VITE_REVERB_HOST/PORT` salah: lokal `localhost:7011`; cek `docker logs aiworkforce-reverb`.
 - Browser console menunjukkan gagal WebSocket → cek firewall/port dan scheme (`ws` vs `wss`).
 - Container `aiworkforce-reverb` mati: `docker compose up -d reverb`.
 
 ### Digest tidak terkirim
+
 - `MAIL_MAILER=log` → lihat `storage/logs/laravel.log`, bukan kotak masuk.
 - Setting `daily_digest` false di DB:
   `UPDATE settings SET daily_digest=1 WHERE id=1;`
@@ -945,15 +963,19 @@ Housekeeping otomatis (scheduler): `queue:prune-failed` dan `queue:prune-batches
 - Scheduler mati: `docker logs aiworkforce-scheduler`.
 
 ### Error permission `storage/` atau `bootstrap/cache/`
+
 - File dibuat root: `docker exec frankenphp sh -lc 'chown -R 1000:1000 /var/www/html/ai_workforce_platform/storage /var/www/html/ai_workforce_platform/bootstrap/cache'`.
 
 ### Tanggal di UI salah / masih "Today" kemarin
+
 - `WORKFORCE_TIMEZONE` dan jam server harus benar. Tanggal dihitung di server dari `now()` pada zona `WORKFORCE_TIMEZONE`. Setelah mengubahnya: `config:cache`.
 
 ### `php artisan test` gagal `database does not exist` saat pakai SQLite
+
 - Pastikan `phpunit.xml` dipakai (env testing otomatis berlatar SQLite `:memory:`). Jalankan test lewat `php artisan test` di root project.
 
 ### Error "Page expired" (419) saat submit
+
 - Session/cookie tidak tersimpan (driver database belum migrate) atau `APP_KEY` berubah (session lama invalid) → refresh/login ulang.
 
 ---
@@ -976,4 +998,4 @@ Housekeeping otomatis (scheduler): `queue:prune-failed` dan `queue:prune-batches
 
 ---
 
-*Dokumen ini mencerminkan kode per 16 Desember 2026. Bila Anda mengubah `docker-compose.yml`, `.env`, atau skema, perbarui bagian terkait di dokumen ini.*
+_Dokumen ini mencerminkan kode per 16 Desember 2026. Bila Anda mengubah `docker-compose.yml`, `.env`, atau skema, perbarui bagian terkait di dokumen ini._

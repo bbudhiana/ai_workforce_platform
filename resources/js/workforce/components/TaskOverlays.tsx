@@ -9,7 +9,7 @@ import {
     User,
 } from 'lucide-react';
 import { cn } from '../cn';
-import { TASK_STATUS_LABELS } from '../logic';
+import { TASK_STATUS_LABELS, TASK_TRANSITIONS } from '../logic';
 import { useWorkforce } from '../store';
 import type { AgentId, TaskPriority, TaskStatus } from '../types';
 import { useUI } from '../ui-context';
@@ -319,6 +319,13 @@ export function TaskDrawer({
 
     function changeStatus(status: TaskStatus) {
         if (!task || !agent || task.status === status) return;
+        if (!TASK_TRANSITIONS[task.status].includes(status)) {
+            toast(
+                `Tasks cannot move from ${TASK_STATUS_LABELS[task.status]} to ${TASK_STATUS_LABELS[status]}.`,
+                'warning',
+            );
+            return;
+        }
         dispatch({ type: 'SET_TASK_STATUS', id: task.id, status });
         toast(
             status === 'completed'
@@ -367,14 +374,16 @@ export function TaskDrawer({
                             Reopen task
                         </button>
                     ) : (
-                        <button
-                            type="button"
-                            className="btn btn-primary"
-                            onClick={() => changeStatus('completed')}
-                        >
-                            <CircleCheck size={15} />
-                            Mark as completed
-                        </button>
+                        TASK_TRANSITIONS[task.status].includes('completed') && (
+                            <button
+                                type="button"
+                                className="btn btn-primary"
+                                onClick={() => changeStatus('completed')}
+                            >
+                                <CircleCheck size={15} />
+                                Mark as completed
+                            </button>
+                        )
                     )}
                 </div>
             }
@@ -463,14 +472,18 @@ export function TaskDrawer({
                     >
                         {TASK_STATUSES.map((status) => {
                             const active = task.status === status;
+                            const allowed =
+                                active ||
+                                TASK_TRANSITIONS[task.status].includes(status);
                             return (
                                 <button
                                     key={status}
                                     type="button"
                                     aria-pressed={active}
+                                    disabled={!allowed}
                                     onClick={() => changeStatus(status)}
                                     className={cn(
-                                        'rounded-xl border px-3 py-2.5 text-left text-[12px] font-semibold transition-colors',
+                                        'rounded-xl border px-3 py-2.5 text-left text-[12px] font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-35',
                                         active
                                             ? 'border-electric/55 bg-electric/18 text-white'
                                             : 'border-white/[0.08] bg-white/[0.025] text-mist hover:border-white/15 hover:text-white',

@@ -37,11 +37,14 @@ class WorkforceState
             ->implode(' · ');
     }
 
+    /**
+     * @return array<string, mixed>
+     */
     public static function build(User $user): array
     {
         $bookmarks = $user->bookmarkedDocuments()->pluck('documents.id')->all();
 
-        $settings = Setting::first();
+        $settings = Setting::query()->first();
 
         return [
             'clock' => WorkforceClock::build(),
@@ -180,20 +183,20 @@ class WorkforceState
             'auditLogs' => AuditLog::with('user')->latest('id')->limit(40)->get()->map(fn (AuditLog $log) => [
                 'id' => $log->id,
                 'action' => $log->action,
-                'actor' => $log->user?->name ?? 'System',
+                'actor' => $log->user_id ? $log->user->name : 'System',
                 'summary' => self::summarize($log->after),
                 'ip' => $log->ip,
                 'at' => $log->created_at?->format('M j, H:i'),
             ])->all(),
 
             'settings' => [
-                'workspaceName' => $settings?->workspace_name ?? 'IndoEZ HQ',
-                'timezone' => $settings?->timezone ?? 'Asia/Jakarta (GMT+7)',
-                'requireApproval' => $settings?->require_approval ?? true,
-                'twoFactor' => $settings?->two_factor ?? false,
-                'auditLog' => $settings?->audit_log ?? true,
-                'autoRunLowRisk' => $settings?->auto_run_low_risk ?? false,
-                'dailyDigest' => $settings?->daily_digest ?? true,
+                'workspaceName' => $settings->workspace_name ?? 'IndoEZ HQ',
+                'timezone' => $settings->timezone ?? 'Asia/Jakarta (GMT+7)',
+                'requireApproval' => $settings->require_approval ?? true,
+                'twoFactor' => $settings->two_factor ?? false,
+                'auditLog' => $settings->audit_log ?? true,
+                'autoRunLowRisk' => $settings->auto_run_low_risk ?? false,
+                'dailyDigest' => $settings->daily_digest ?? true,
             ],
         ];
     }

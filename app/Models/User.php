@@ -49,6 +49,7 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
         ];
     }
 
+    /** @return BelongsToMany<Document, $this> */
     public function bookmarkedDocuments(): BelongsToMany
     {
         return $this->belongsToMany(Document::class, 'document_bookmarks');

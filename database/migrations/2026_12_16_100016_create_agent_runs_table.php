@@ -15,7 +15,9 @@ return new class extends Migration
             $table->foreign('task_id')->references('id')->on('tasks')->nullOnDelete();
             $table->string('agent_id');
             $table->foreign('agent_id')->references('id')->on('agents')->restrictOnDelete();
-            $table->foreignId('approval_id')->nullable()->constrained('approvals')->nullOnDelete();
+            // approvals.id is a string (a-2002, a-01m…).
+            $table->string('approval_id')->nullable();
+            $table->foreign('approval_id')->references('id')->on('approvals')->nullOnDelete();
             $table->string('status')->default('queued');
             $table->string('driver')->default('fake');
             $table->unsignedTinyInteger('attempts')->default(0);

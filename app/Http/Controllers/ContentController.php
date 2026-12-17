@@ -3,14 +3,18 @@
 namespace App\Http\Controllers;
 
 use App\Enums\ActivityKind;
+use App\Enums\ApprovalStatus;
 use App\Enums\ContentChannel;
 use App\Enums\ContentStatus;
 use App\Models\Activity;
+use App\Models\Approval;
 use App\Models\ContentItem;
+use App\Models\Setting;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 class ContentController extends Controller
 {
@@ -54,6 +58,27 @@ class ContentController extends Controller
             return $this->done();
         }
 
+        if (! $content->status->canTransitionTo($status)) {
+            throw ValidationException::withMessages([
+                'status' => "Content cannot move from {$content->status->value} to {$status->value}.",
+            ]);
+        }
+
+        $requireApproval = Setting::query()->value('require_approval');
+        $requireApproval = $requireApproval === null ? true : (bool) $requireApproval;
+
+        if ($status === ContentStatus::Published && $requireApproval && ! $this->hasApprovedApproval($content)) {
+            $this->ensureApprovalRequested($content);
+
+            throw ValidationException::withMessages([
+                'status' => 'This asset needs Founder approval before it can be published.',
+            ]);
+        }
+
+        if ($requireApproval && in_array($status, [ContentStatus::Review, ContentStatus::Scheduled], true)) {
+            $this->ensureApprovalRequested($content);
+        }
+
         $content->update(['status' => $status]);
 
         $quoted = '“'.Str::limit($content->title, 50, '…').'”';
@@ -68,6 +93,46 @@ class ContentController extends Controller
         $this->log($text, $kind);
 
         return $this->done();
+    }
+
+    private function hasApprovedApproval(ContentItem $content): bool
+    {
+        return Approval::where('content_id', $content->id)
+            ->where('status', ApprovalStatus::Approved->value)
+            ->exists();
+    }
+
+    private function ensureApprovalRequested(ContentItem $content): void
+    {
+        $exists = Approval::where('content_id', $content->id)
+            ->whereIn('status', [ApprovalStatus::Pending->value, ApprovalStatus::Approved->value])
+            ->exists();
+
+        if ($exists) {
+            return;
+        }
+
+        $owner = $content->owner;
+
+        Approval::create([
+            'id' => 'a-'.Str::lower((string) Str::ulid()),
+            'requested_by_agent_id' => $content->owner_agent_id,
+            'content_id' => $content->id,
+            'title' => 'Publish “'.Str::limit($content->title, 60, '…').'”',
+            'summary' => $owner->name." requested approval to publish this asset on {$content->channel->value}.",
+            'details' => [
+                'Channel: '.$content->channel->value,
+                'Calendar day: '.$content->day,
+                'Campaign: '.$content->campaign,
+                $content->excerpt,
+            ],
+            'category' => 'Publish',
+            'risk' => 'medium',
+            'value' => $content->channel->value,
+            'due' => 'Today',
+            'created_label' => 'Just now',
+            'status' => ApprovalStatus::Pending->value,
+        ]);
     }
 
     private function log(string $text, ActivityKind $kind): void

@@ -114,6 +114,12 @@ class WorkforceTest extends TestCase
         $task = $this->task($agent);
 
         $this->actingAs(User::factory()->create())
+            ->patch("/tasks/{$task->id}/status", ['status' => 'in_progress'])
+            ->assertRedirect(route('home'));
+        $this->actingAs(User::factory()->create())
+            ->patch("/tasks/{$task->id}/status", ['status' => 'review'])
+            ->assertRedirect(route('home'));
+        $this->actingAs(User::factory()->create())
             ->patch("/tasks/{$task->id}/status", ['status' => 'completed'])
             ->assertRedirect(route('home'));
 
@@ -122,6 +128,18 @@ class WorkforceTest extends TestCase
         $this->assertNotNull($task->completed_at);
         $this->assertSame(11, $agent->refresh()->monthly_done);
         $this->assertDatabaseHas('activities', ['kind' => 'completed']);
+    }
+
+    public function test_invalid_task_transition_is_rejected(): void
+    {
+        $agent = $this->agent();
+        $task = $this->task($agent, ['status' => 'completed', 'completed_at' => now()]);
+
+        $this->actingAs(User::factory()->create())
+            ->patch("/tasks/{$task->id}/status", ['status' => 'backlog'])
+            ->assertSessionHasErrors('status');
+
+        $this->assertSame(TaskStatus::Completed, $task->refresh()->status);
     }
 
     public function test_completing_a_task_twice_does_not_double_count(): void
