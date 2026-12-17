@@ -73,6 +73,41 @@ class WorkforceTest extends TestCase
         $this->assertDatabaseCount('tasks', 0);
     }
 
+    public function test_home_ships_a_server_driven_clock_and_analytics(): void
+    {
+        $this->agent();
+
+        $this->actingAs(User::factory()->create())
+            ->get('/')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('workforce')
+                ->has('workforce.clock.iso')
+                ->has('workforce.clock.monthLabel')
+                ->has('workforce.analytics.current.tasks')
+                ->has('workforce.analytics.previous.weekly')
+                ->has('workforce.analytics.agents')
+            );
+    }
+
+    public function test_iso_due_date_is_stored_as_a_timestamp(): void
+    {
+        $agent = $this->agent();
+
+        $this->actingAs(User::factory()->create())
+            ->post('/tasks', [
+                'title' => 'Ship the readiness report',
+                'agentId' => $agent->id,
+                'priority' => 'high',
+                'due' => '2030-03-04',
+            ])
+            ->assertRedirect(route('home'));
+
+        $task = Task::firstOrFail();
+        $this->assertNotNull($task->due_at);
+        $this->assertSame('2030-03-04', $task->due_at->timezone(config('workforce.timezone'))->toDateString());
+    }
+
     public function test_completing_a_task_records_completion_and_delivery(): void
     {
         $agent = $this->agent(['monthly_done' => 10]);

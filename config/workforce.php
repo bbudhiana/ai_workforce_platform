@@ -9,6 +9,9 @@ return [
     // Demo data is anchored to this date so relative labels stay stable.
     'demo_date' => env('WORKFORCE_DEMO_DATE', '2027-01-05'),
 
+    // IANA zone used to render every date shown in the UI.
+    'timezone' => env('WORKFORCE_TIMEZONE', 'Asia/Jakarta'),
+
     'ai' => [
         // Master kill switch: turn off without redeploying.
         'enabled' => env('WORKFORCE_AI_ENABLED', true),
@@ -25,5 +28,6 @@ return [
         'base_url' => env('N8N_BASE_URL'),
         'api_key' => env('N8N_API_KEY'),
         'webhook_url' => env('N8N_WEBHOOK_URL'),
+        'callback_secret' => env('N8N_CALLBACK_SECRET'),
     ],
 ];

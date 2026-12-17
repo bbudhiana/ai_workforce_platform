@@ -9,6 +9,7 @@ use App\Models\Activity;
 use App\Models\Agent;
 use App\Models\Project;
 use App\Models\Task;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
 
 class TaskIntake
@@ -20,6 +21,8 @@ class TaskIntake
      */
     public static function assign(Agent $agent, ?int $founderId, array $input): Task
     {
+        $due = self::resolveDue($input['due'] ?? null);
+
         $task = Task::create([
             'id' => 't-'.Str::lower((string) Str::ulid()),
             'project_id' => Project::firstOrCreate([
@@ -32,7 +35,8 @@ class TaskIntake
             'status' => $input['status'] ?? TaskStatus::Backlog->value,
             'priority' => $input['priority'] ?? TaskPriority::Medium->value,
             'source' => $input['source'] ?? 'founder',
-            'due' => trim($input['due'] ?? '') ?: 'Next week',
+            'due' => $due['label'],
+            'due_at' => $due['at'],
         ]);
 
         Activity::create([
@@ -44,5 +48,27 @@ class TaskIntake
         ]);
 
         return $task;
+    }
+
+    /**
+     * Accepts an ISO date (yyyy-mm-dd) from the UI; anything else stays a free-text label.
+     *
+     * @return array{label: string, at: ?Carbon}
+     */
+    private static function resolveDue(?string $due): array
+    {
+        $due = trim((string) $due);
+
+        if ($due === '') {
+            return ['label' => 'Next week', 'at' => null];
+        }
+
+        if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $due)) {
+            $at = Carbon::parse($due, WorkforceClock::zone())->startOfDay();
+
+            return ['label' => WorkforceClock::dayLabel($at), 'at' => $at];
+        }
+
+        return ['label' => $due, 'at' => null];
     }
 }

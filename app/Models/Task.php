@@ -17,7 +17,7 @@ class Task extends Model
 
     protected $fillable = [
         'id', 'project_id', 'agent_id', 'created_by', 'title', 'description',
-        'status', 'priority', 'source', 'due', 'completed_at',
+        'status', 'priority', 'source', 'due', 'due_at', 'completed_at',
     ];
 
     protected function casts(): array
@@ -25,6 +25,7 @@ class Task extends Model
         return [
             'status' => TaskStatus::class,
             'priority' => TaskPriority::class,
+            'due_at' => 'datetime',
             'completed_at' => 'datetime',
         ];
     }

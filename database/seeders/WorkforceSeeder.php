@@ -104,6 +104,7 @@ class WorkforceSeeder extends Seeder
 
         foreach ($tasks as [$id, $title, $description, $agentId, $project, $status, $priority, $due, $daysAgo, $source, $completedDaysAgo]) {
             $createdAt = $today->copy()->subDays($daysAgo)->setTime(9, 0);
+            $dueAt = $today->copy()->setDay((int) substr($due, 4))->setTime(17, 0)->utc();
 
             Task::updateOrCreate(['id' => $id], [
                 'project_id' => $projects[$project],
@@ -115,6 +116,7 @@ class WorkforceSeeder extends Seeder
                 'priority' => $priority,
                 'source' => $source,
                 'due' => $due,
+                'due_at' => $dueAt,
                 'completed_at' => $completedDaysAgo === null ? null : $today->copy()->subDays($completedDaysAgo)->setTime(16, 0),
                 'created_at' => $createdAt,
                 'updated_at' => $createdAt,

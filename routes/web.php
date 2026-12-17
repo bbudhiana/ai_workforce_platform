@@ -1,10 +1,12 @@
 <?php
 
 use App\Http\Controllers\AgentController;
+use App\Http\Controllers\AnalyticsController;
 use App\Http\Controllers\ApprovalController;
 use App\Http\Controllers\ContentController;
 use App\Http\Controllers\DocumentController;
 use App\Http\Controllers\LeadController;
+use App\Http\Controllers\N8nCallbackController;
 use App\Http\Controllers\SettingController;
 use App\Http\Controllers\TaskController;
 use App\Http\Controllers\WorkflowController;
@@ -36,6 +38,13 @@ Route::middleware(['auth', 'verified', 'throttle:120,1'])->group(function () {
 
     // '/settings' itself is a redirect owned by routes/settings.php.
     Route::patch('/settings/workspace', [SettingController::class, 'update'])->name('settings.workspace');
+
+    Route::get('/analytics/export', [AnalyticsController::class, 'export'])->name('analytics.export');
 });
+
+// n8n calls this without a session; the HMAC signature is the auth.
+Route::post('/webhooks/n8n/callback', [N8nCallbackController::class, 'handle'])
+    ->middleware('throttle:120,1')
+    ->name('webhooks.n8n');
 
 require __DIR__.'/settings.php';

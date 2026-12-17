@@ -2,6 +2,8 @@
 
 Dokumen ini menjembatani prototipe UI/UX (Vite + React) menjadi aplikasi nyata dengan **Laravel 13 + MariaDB + FrankenPHP**.
 
+> **Baru memasang sistem ini dari nol?** Ikuti langkah praktis di [INSTALL.md](./INSTALL.md) (persiapan, database, `.env`, build, worker, integrasi live, go-live, backup). Dokumen ini fokus pada keputusan arsitektur dan rencana pengembangan.
+
 ## 1. Keputusan arsitektur
 
 | Area | Pilihan | Alasan |

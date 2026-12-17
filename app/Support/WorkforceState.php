@@ -44,6 +44,8 @@ class WorkforceState
         $settings = Setting::first();
 
         return [
+            'clock' => WorkforceClock::build(),
+            'analytics' => WorkforceAnalytics::build(),
             'agents' => Agent::orderBy('sort_order')->get()->map(fn (Agent $agent) => [
                 'id' => $agent->id,
                 'name' => $agent->name,
@@ -69,7 +71,8 @@ class WorkforceState
                 'project' => $task->project->name,
                 'status' => $task->status->value,
                 'priority' => $task->priority->value,
-                'due' => $task->due,
+                'due' => $task->due_at ? WorkforceClock::dayLabel($task->due_at) : $task->due,
+                'dueDate' => $task->due_at?->toDateString(),
                 'createdAt' => $task->created_at->format('M j'),
                 'source' => $task->source,
                 'ai' => $task->latestRun ? [
@@ -170,6 +173,7 @@ class WorkforceState
                 ],
                 'n8n' => [
                     'ready' => filled(config('workforce.n8n.webhook_url')),
+                    'baseUrl' => filled(config('workforce.n8n.base_url')) ? rtrim((string) config('workforce.n8n.base_url'), '/') : null,
                 ],
             ],
 

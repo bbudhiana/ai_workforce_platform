@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Enums\ActivityKind;
 use App\Enums\ApprovalStatus;
 use App\Http\Requests\DecideApprovalRequest;
+use App\Jobs\ExecuteApprovedAction;
 use App\Models\Activity;
 use App\Models\Approval;
 use Illuminate\Http\RedirectResponse;
@@ -38,6 +39,10 @@ class ApprovalController extends Controller
                 'occurred_at' => now(),
             ]);
         });
+
+        if ($approved) {
+            ExecuteApprovedAction::dispatch($approval->id);
+        }
 
         return $this->done();
     }

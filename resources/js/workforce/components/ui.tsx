@@ -6,16 +6,15 @@ import type { Agent } from '../types'
 
 export function BrandMark({ size = 38 }: { size?: number }) {
   return (
-    <span
+    <img
+      src="/logo.png"
+      alt=""
       aria-hidden="true"
-      className="relative inline-flex shrink-0 items-center justify-center overflow-hidden rounded-[30%] border border-white/25 bg-[linear-gradient(140deg,#4484ff_0%,#1f5ef2_48%,#18b7e8_100%)] shadow-[0_10px_28px_-10px_rgba(47,107,255,0.9),inset_0_1px_0_rgba(255,255,255,0.35)]"
-      style={{ width: size, height: size, fontSize: size * 0.41 }}
-    >
-      <span className="absolute inset-0 bg-[linear-gradient(120deg,transparent_35%,rgba(255,255,255,0.22)_50%,transparent_65%)]" />
-      <span className="relative font-display font-bold italic leading-none tracking-[-0.09em] text-white">
-        EZ
-      </span>
-    </span>
+      width={size}
+      height={size}
+      className="relative inline-block shrink-0 rounded-[30%] border border-white/25 object-contain shadow-[0_10px_28px_-10px_rgba(47,107,255,0.9),inset_0_1px_0_rgba(255,255,255,0.35)]"
+      style={{ width: size, height: size }}
+    />
   )
 }
 
