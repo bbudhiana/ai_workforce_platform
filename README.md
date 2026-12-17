@@ -11,7 +11,7 @@ Built with **Laravel 13**, **Inertia + React 19**, **Tailwind CSS 4**, **MariaDB
 ![TypeScript](https://img.shields.io/badge/TypeScript-5.7-3178C6?logo=typescript&logoColor=white)
 ![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-4-06B6D4?logo=tailwindcss&logoColor=white)
 ![MariaDB](https://img.shields.io/badge/MariaDB-12-003545?logo=mariadb&logoColor=white)
-![PHP 8.3+](https://img.shields.io/badge/PHP-8.3%2B-777BB4?logo=php&logoColor=white)
+![PHP 8.4+](https://img.shields.io/badge/PHP-8.4%2B-777BB4?logo=php&logoColor=white)
 ![Tests](https://img.shields.io/badge/tests-96%20passing-brightgreen)
 ![License](https://img.shields.io/badge/license-Proprietary-lightgrey)
 
@@ -161,7 +161,7 @@ flowchart LR
 
 | Layer      | Technology                                                                      |
 | ---------- | ------------------------------------------------------------------------------- |
-| Backend    | PHP 8.3+ (8.5 in the container), Laravel 13                                     |
+| Backend    | PHP 8.4+ (8.5 in the container), Laravel 13                                     |
 | Frontend   | React 19, TypeScript 5.7, Inertia v3, Tailwind CSS 4, Radix UI, Lucide icons    |
 | Build      | Vite+ (`vite-plus`), `@inertiajs/vite`, `@tailwindcss/vite`, Wayfinder          |
 | Database   | MariaDB 12 (MySQL protocol), `database` drivers for queue/session/cache         |
@@ -180,7 +180,7 @@ flowchart LR
 ### Prerequisites
 
 - **Docker + Docker Compose v2** (recommended), or a LAMP-style stack with:
-    - PHP ≥ 8.3 with `pdo_mysql`, `mbstring`, `openssl`, `xml`, `curl`, `zip`, `intl`
+    - PHP ≥ 8.4 with `pdo_mysql`, `mbstring`, `openssl`, `xml`, `curl`, `zip`, `intl`
     - Node.js ≥ 20 + npm
     - Composer v2
     - MariaDB 10.3+ (12 tested) or MySQL

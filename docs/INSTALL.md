@@ -56,7 +56,7 @@ Komponen yang **wajib** ada:
 
 | Komponen                                           | Fungsi                                              | Tanpa ini                                |
 | -------------------------------------------------- | --------------------------------------------------- | ---------------------------------------- |
-| PHP 8.3+ (di sini PHP 8.5 di container FrankenPHP) | Menjalankan Laravel                                 | —                                        |
+| PHP 8.4+ (di sini PHP 8.5 di container FrankenPHP) | Menjalankan Laravel                                 | —                                        |
 | MariaDB / MySQL                                    | Data domain                                         | Aplikasi tidak bisa login/simpan apa pun |
 | Node.js 20+ + npm                                  | Build asset React (hanya saat build, bukan runtime) | Halaman blank / asset 404                |
 | Web server dengan `public/` sebagai root           | Serve aplikasi                                      | —                                        |
@@ -92,7 +92,7 @@ Yang tidak boleh dilakukan:
 | CPU/RAM                    | 2 vCPU / 2 GB RAM cukup untuk 5 container (app, reverb, queue, scheduler, mariadb)      |
 | Disk                       | 5 GB (image + DB + log + backup)                                                        |
 | Port                       | 80/443 (atau port host lain saat lokal, mis. 7003 untuk app dan 7011 untuk Reverb)      |
-| PHP (di dalam container)   | ≥ 8.3 dengan ekstensi: `pdo_mysql`, `mbstring`, `openssl`, `xml`, `curl`, `zip`, `intl` |
+| PHP (di dalam container)   | ≥ 8.4 dengan ekstensi: `pdo_mysql`, `mbstring`, `openssl`, `xml`, `curl`, `zip`, `intl` |
 | Node.js + npm              | Node ≥ 20 (build asset; tidak perlu di server production bila build dilakukan di CI)    |
 | Composer                   | v2                                                                                      |
 
