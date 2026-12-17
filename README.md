@@ -1,6 +1,6 @@
 # IndoEZ AI Workforce
 
-> **Build Smarter. Grow Faster.**
+> **Build Smarter. Grow Faster.** 
 
 An AI Operations Center for a founder-led team: five AI employees, a task queue, an approval gate for external actions, automation, CRM, marketing, knowledge base, and analytics — in one dark, real-time workspace.
 
