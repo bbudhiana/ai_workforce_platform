@@ -199,8 +199,16 @@ jobs:
               'SESSION_DRIVER' => 'database',
               'QUEUE_CONNECTION' => 'database',
               'CACHE_STORE' => 'file',
-              // Reverb belum di-proxy Caddy di server ini; matikan agar event tidak error.
-              'BROADCAST_CONNECTION' => 'null',
+              'BROADCAST_CONNECTION' => 'reverb',
+              // Publish server-side lewat jaringan Docker; browser lewat Caddy (VITE_*).
+              'REVERB_SERVER_HOST' => '0.0.0.0',
+              'REVERB_SERVER_PORT' => '8080',
+              'REVERB_HOST' => 'aiworkforce-reverb',
+              'REVERB_PORT' => '8080',
+              'REVERB_SCHEME' => 'http',
+              'VITE_REVERB_HOST' => 'aiworkforce.indoez.com',
+              'VITE_REVERB_PORT' => '443',
+              'VITE_REVERB_SCHEME' => 'https',
           ];
 
           $lines = file_exists($path) ? file($path, FILE_IGNORE_NEW_LINES) : [];
@@ -216,6 +224,25 @@ jobs:
           $quote = function (string $value): string {
               return '"' . str_replace(['\\', '"', '$'], ['\\\\', '\\"', '\\$'], $value) . '"';
           };
+
+          // Kredensial Reverb dibuat sekali dan dipertahankan saat deploy ulang.
+          $plain = fn (string $key): string => trim($map[$key] ?? '', "\"'");
+          $reverbId = $plain('REVERB_APP_ID');
+          if ($reverbId === '' || str_contains($reverbId, '${')) {
+              $reverbId = (string) random_int(100000, 999999);
+          }
+          $reverbKey = $plain('REVERB_APP_KEY');
+          if ($reverbKey === '' || str_contains($reverbKey, '${')) {
+              $reverbKey = rtrim(strtr(base64_encode(random_bytes(15)), '+/', '-_'), '=');
+          }
+          $reverbSecret = $plain('REVERB_APP_SECRET');
+          if ($reverbSecret === '' || str_contains($reverbSecret, '${')) {
+              $reverbSecret = rtrim(strtr(base64_encode(random_bytes(24)), '+/', '-_'), '=');
+          }
+          $values['REVERB_APP_ID'] = $reverbId;
+          $values['REVERB_APP_KEY'] = $reverbKey;
+          $values['REVERB_APP_SECRET'] = $reverbSecret;
+          $values['VITE_REVERB_APP_KEY'] = $reverbKey;
 
           foreach ($values as $key => $value) {
               $map[$key] = $quote($value);
@@ -296,9 +323,9 @@ jobs:
           docker exec frankenphp sh -lc "cd '${IN_APP_PATH}' && (php artisan up || true)"
           down_started=0
 
-          # Queue worker + scheduler adalah service persisten; recreate agar memakai kode/config baru.
-          echo "Menjalankan queue worker dan scheduler..."
-          WORKFORCE_CONTAINER_USER=0:0 docker compose -f "${APP_PATH}/docker-compose.yml" up -d --force-recreate queue scheduler
+          # Queue worker, scheduler, dan Reverb adalah service persisten; recreate agar memakai kode/config baru.
+          echo "Menjalankan queue worker, scheduler, dan Reverb..."
+          WORKFORCE_CONTAINER_USER=0:0 REVERB_PUBLISH_ADDR=127.0.0.1:7011 docker compose -f "${APP_PATH}/docker-compose.yml" up -d --force-recreate queue scheduler reverb
 
           echo "Deploy selesai: https://aiworkforce.indoez.com"
           EOF

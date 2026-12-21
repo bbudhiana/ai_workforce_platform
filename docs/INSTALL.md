@@ -647,17 +647,23 @@ Semua langkah ini opsional per komponen. Setiap kali selesai mengubah `.env`, ja
 ### 9.3 Realtime (Reverb)
 
 - Lokal sudah dikonfigurasi (Tahap 3.7 + service `reverb` di `docker-compose.yml`).
-- Production dengan HTTPS: Reverb harus di belakang TLS. Dua opsi umum:
-    1. Reverse proxy (Caddy/Nginx) di `wss://$DOMAIN/reverb` → container `reverb:8080`, lalu:
-        ```dotenv
-        VITE_REVERB_HOST=$DOMAIN
-        VITE_REVERB_PORT=443
-        VITE_REVERB_SCHEME=https
-        REVERB_HOST=reverb
-        REVERB_PORT=8080
-        REVERB_SCHEME=http
-        ```
-    2. Publikasi port terpisah (mis. `7011:8080`) + TLS sendiri — kurang disarankan jika ada firewall.
+- Production dengan HTTPS: Reverb berada di belakang reverse proxy Caddy pada domain yang sama:
+    - Caddy mem-proxy path Reverb (`/app/*`, `/apps/*`) ke `aiworkforce-reverb:8080` di jaringan `fr_network`.
+    - `REVERB_HOST=aiworkforce-reverb`, `REVERB_PORT=8080`, `REVERB_SCHEME=http` dipakai server/queue untuk publish internal.
+    - Browser memakai `VITE_REVERB_HOST=aiworkforce.indoez.com`, `VITE_REVERB_PORT=443`, `VITE_REVERB_SCHEME=https`, dan `VITE_REVERB_APP_KEY` yang sama dengan `REVERB_APP_KEY`.
+    - `REVERB_APP_ID`, `REVERB_APP_KEY`, `REVERB_APP_SECRET` dibuat acak sekali oleh deploy dan disimpan di `.env` VPS.
+- Contoh blok Caddy (site `aiworkforce.indoez.com`):
+    ```caddyfile
+    @reverb path /app/* /apps/*
+    handle @reverb {
+        reverse_proxy aiworkforce-reverb:8080
+    }
+    handle {
+        root * /var/www/html/aiworkforce.indoez.com/public
+        php_server
+        file_server
+    }
+    ```
 - Setelah mengubah `VITE_*`: `npm run build`.
 - Bila realtime tidak dipakai: kosongkan `VITE_REVERB_APP_KEY` dan set `BROADCAST_CONNECTION=null`, lalu `npm run build`. Aplikasi tetap berfungsi; tab lain perlu refresh manual.
 
@@ -883,9 +889,9 @@ Push ke branch `main` (atau jalankan workflow **Deploy to VPS** lewat `workflow_
 
 - Kode di-deploy ke `/home/baban/Projects/website/aiworkforce.indoez.com` (mount container `frankenphp` di `/var/www/html/aiworkforce.indoez.com`), domain `https://aiworkforce.indoez.com`.
 - Workflow memakai GitHub Secrets: `SSH_HOST`, `SSH_PORT`, `SSH_USER`, `SSH_KEY`, `APP_ENV`, `DB_HOST`, `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD`, `DB_ROOT_PASSWORD`, `REPO_TOKEN`.
-- Deploy menyiapkan database + user MariaDB, menulis `.env` production (APP_KEY dibuat sekali dan dipertahankan, password founder default diganti acak dan disimpan di `.env` VPS), menjalankan `composer install --no-dev`, `npm ci && npm run build`, migrasi, seed demo sekali (penanda `storage/app/.demo_seeded`), cache Laravel, lalu me-recreate container `aiworkforce-queue` dan `aiworkforce-scheduler`.
+- Deploy menyiapkan database + user MariaDB, menulis `.env` production (APP_KEY + kredensial Reverb dibuat sekali dan dipertahankan, password founder default diganti acak dan disimpan di `.env` VPS), menjalankan `composer install --no-dev`, `npm ci && npm run build`, migrasi, seed demo sekali (penanda `storage/app/.demo_seeded`), cache Laravel, lalu me-recreate container `aiworkforce-queue`, `aiworkforce-scheduler`, dan `aiworkforce-reverb`.
 - Ambil password founder dari `.env` di VPS (`FOUNDER_PASSWORD`); jangan bagikan nilainya.
-- `BROADCAST_CONNECTION=null` pada deployment ini (Reverb belum di-proxy Caddy); aktifkan kembali bila WebSocket Reverb sudah disiapkan.
+- Reverb aktif lewat reverse proxy Caddy (`/app/*`, `/apps/*` → `aiworkforce-reverb:8080`); `BROADCAST_CONNECTION=reverb` dan `VITE_REVERB_*` mengarah ke `https://aiworkforce.indoez.com`.
 - Sebelum push, jalankan `composer ci:check` di lokal.
 
 Deploy manual bila diperlukan:
@@ -895,7 +901,7 @@ cd "$APP_DIR"
 git pull
 composer install --no-dev --optimize-autoloader --no-interaction
 npm ci && npm run build
-docker exec frankenphp sh -lc 'cd /var/www/html/ai_workforce_platform && php artisan migrate --force && php artisan optimize'
+docker exec frankenphp sh -lc 'cd /var/www/html/aiworkforce.indoez.com && php artisan migrate --force && php artisan optimize'
 docker restart aiworkforce-queue aiworkforce-scheduler aiworkforce-reverb
 ```
 
