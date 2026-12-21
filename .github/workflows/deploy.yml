@@ -221,6 +221,12 @@ jobs:
               $map[$key] = $quote($value);
           }
 
+          // Jangan pakai password founder default dari .env.example di production.
+          $founderPassword = isset($map['FOUNDER_PASSWORD']) ? trim($map['FOUNDER_PASSWORD'], "\"'") : '';
+          if ($founderPassword === '' || in_array($founderPassword, ['change-me', 'password'], true)) {
+              $map['FOUNDER_PASSWORD'] = $quote(rtrim(strtr(base64_encode(random_bytes(18)), '+/', '-_'), '='));
+          }
+
           $content = '';
           foreach ($map as $key => $value) {
               $content .= $key . '=' . $value . PHP_EOL;
@@ -264,6 +270,23 @@ jobs:
             mkdir -p "$(dirname "${FIRST_DEPLOY_MARKER}")"
             touch "${FIRST_DEPLOY_MARKER}"
           fi
+
+          # Rotasi akun founder yang masih memakai password default contoh.
+          docker exec -i -w "${IN_APP_PATH}" frankenphp php <<'PHP'
+          <?php
+          require 'vendor/autoload.php';
+          $app = require 'bootstrap/app.php';
+          $app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
+
+          $user = App\Models\User::where('email', config('workforce.founder.email'))->first();
+          foreach (['change-me', 'password'] as $default) {
+              if ($user && Illuminate\Support\Facades\Hash::check($default, $user->password)) {
+                  $user->forceFill(['password' => Illuminate\Support\Facades\Hash::make(config('workforce.founder.password'))])->save();
+                  echo "Password founder default dirotasi.\n";
+                  break;
+              }
+          }
+          PHP
 
           docker exec frankenphp sh -lc "cd '${IN_APP_PATH}' && php artisan optimize:clear"
           docker exec frankenphp sh -lc "cd '${IN_APP_PATH}' && php artisan config:cache"
