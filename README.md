@@ -557,6 +557,7 @@ Deliberate limits for v1 (documented rather than hidden):
 | Document                                             | What it covers                                                                                                                                |
 | ---------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
 | [docs/INSTALL.md](docs/INSTALL.md)                   | Complete install & deployment tutorial: preparation, DB, `.env`, build, workers, verification, integrations, go-live, backup, troubleshooting |
+| [docs/RUNBOOK-MANUAL.md](docs/RUNBOOK-MANUAL.md)     | Runbook manual VPS: start/restart Caddy (`frankenphp`), MariaDB, worker Reverb/queue/scheduler, verifikasi WebSocket, troubleshooting         |
 | [docs/realization-plan.md](docs/realization-plan.md) | Architecture decisions, module → backend map, business rules, risks                                                                           |
 | `prototype/README` (if present)                      | Original Vite prototype used as the UI reference                                                                                              |
 

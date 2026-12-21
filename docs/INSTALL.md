@@ -646,6 +646,8 @@ Semua langkah ini opsional per komponen. Setiap kali selesai mengubah `.env`, ja
 
 ### 9.3 Realtime (Reverb)
 
+> Langkah manual lengkap untuk start/restart Caddy, worker, dan verifikasi WebSocket di VPS ada di [docs/RUNBOOK-MANUAL.md](RUNBOOK-MANUAL.md).
+
 - Lokal sudah dikonfigurasi (Tahap 3.7 + service `reverb` di `docker-compose.yml`).
 - Production dengan HTTPS: Reverb berada di belakang reverse proxy Caddy pada domain yang sama:
     - Caddy mem-proxy path Reverb (`/app/*`, `/apps/*`) ke `aiworkforce-reverb:8080` di jaringan `fr_network`.
@@ -894,7 +896,7 @@ Push ke branch `main` (atau jalankan workflow **Deploy to VPS** lewat `workflow_
 - Reverb aktif lewat reverse proxy Caddy (`/app/*`, `/apps/*` → `aiworkforce-reverb:8080`); `BROADCAST_CONNECTION=reverb` dan `VITE_REVERB_*` mengarah ke `https://aiworkforce.indoez.com`.
 - Sebelum push, jalankan `composer ci:check` di lokal.
 
-Deploy manual bila diperlukan:
+Deploy manual bila diperlukan (urutan start Caddy → worker dan verifikasi ada di [docs/RUNBOOK-MANUAL.md](RUNBOOK-MANUAL.md)):
 
 ```bash
 cd "$APP_DIR"
