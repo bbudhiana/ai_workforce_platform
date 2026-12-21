@@ -1,4 +1,13 @@
-import { Bell, Menu, Search } from 'lucide-react';
+import { router } from '@inertiajs/react';
+import { Bell, LogOut, Menu, Search } from 'lucide-react';
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuLabel,
+    DropdownMenuSeparator,
+    DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { navItem } from '../nav';
 import { useWorkforce } from '../store';
 import type { PageId } from '../types';
@@ -91,12 +100,41 @@ export function Topbar({
                         )}
                     </button>
 
-                    <div
-                        aria-hidden="true"
-                        className="flex h-9 w-9 items-center justify-center rounded-full border border-electric/35 bg-[linear-gradient(145deg,rgba(47,107,255,0.35),rgba(34,211,238,0.14))] font-display text-xs font-semibold text-white"
-                    >
-                        F
-                    </div>
+                    <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                            <button
+                                type="button"
+                                aria-label="Open account menu"
+                                data-test="account-menu-button"
+                                className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-electric/35 bg-[linear-gradient(145deg,rgba(47,107,255,0.35),rgba(34,211,238,0.14))] font-display text-xs font-semibold text-white outline-none focus-visible:ring-2 focus-visible:ring-cyan/60"
+                            >
+                                F
+                            </button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent
+                            align="end"
+                            className="w-44 rounded-xl border-white/10 bg-[#071225] text-white shadow-[0_24px_60px_-18px_rgba(0,0,0,0.9)]"
+                        >
+                            <DropdownMenuLabel className="font-mono text-[9.5px] tracking-[0.12em] text-dim uppercase">
+                                Founder
+                            </DropdownMenuLabel>
+                            <DropdownMenuSeparator className="bg-white/10" />
+                            <DropdownMenuItem
+                                asChild
+                                className="cursor-pointer focus:bg-white/[0.08] focus:text-white"
+                            >
+                                <button
+                                    type="button"
+                                    data-test="logout-button"
+                                    onClick={() => router.post('/logout')}
+                                    className="flex w-full items-center gap-2 text-left text-[12px]"
+                                >
+                                    <LogOut size={14} />
+                                    Log out
+                                </button>
+                            </DropdownMenuItem>
+                        </DropdownMenuContent>
+                    </DropdownMenu>
                 </div>
             </div>
         </header>
