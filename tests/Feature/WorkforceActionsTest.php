@@ -8,6 +8,7 @@ use App\Models\Approval;
 use App\Models\ContentItem;
 use App\Models\Document;
 use App\Models\Lead;
+use App\Models\Project;
 use App\Models\Setting;
 use App\Models\Task;
 use App\Models\User;
@@ -278,6 +279,55 @@ class WorkforceActionsTest extends TestCase
         $settings = Setting::firstOrFail();
         $this->assertSame('IndoEZ Studio', $settings->workspace_name);
         $this->assertFalse($settings->require_approval);
+    }
+
+    public function test_task_can_request_outbound_approval(): void
+    {
+        $agent = $this->agent();
+        $project = Project::create(['name' => 'Founder Requests', 'slug' => 'founder-requests']);
+        $task = Task::create([
+            'id' => 't-1',
+            'project_id' => $project->id,
+            'agent_id' => $agent->id,
+            'title' => 'Follow up proposal SMK 4 Bandung',
+            'description' => 'Draft a follow-up email.',
+            'status' => 'review',
+            'priority' => 'high',
+            'source' => 'founder',
+            'due' => 'Tomorrow',
+        ]);
+
+        $this->post("/tasks/{$task->id}/approval", ['note' => 'Isi sudah oke, boleh dikirim.'])
+            ->assertRedirect(route('home'));
+
+        $approval = Approval::firstOrFail();
+        $this->assertSame('Outbound', $approval->category);
+        $this->assertSame('pending', $approval->status->value);
+        $this->assertSame($task->id, $approval->task_id);
+        $this->assertSame($agent->id, $approval->requested_by_agent_id);
+        $this->assertStringContainsString('boleh dikirim', implode(' ', $approval->details));
+        $this->assertDatabaseHas('activities', ['kind' => 'review']);
+    }
+
+    public function test_task_approval_request_is_not_duplicated(): void
+    {
+        $agent = $this->agent();
+        $project = Project::create(['name' => 'Founder Requests', 'slug' => 'founder-requests']);
+        $task = Task::create([
+            'id' => 't-2',
+            'project_id' => $project->id,
+            'agent_id' => $agent->id,
+            'title' => 'Send proposal',
+            'description' => 'Draft.',
+            'status' => 'review',
+            'priority' => 'high',
+            'source' => 'founder',
+            'due' => 'Today',
+        ]);
+
+        $this->post("/tasks/{$task->id}/approval", []);
+        $this->post("/tasks/{$task->id}/approval", [])->assertSessionHasErrors('task');
+        $this->assertCount(1, Approval::all());
     }
 
     private function agent(array $overrides = []): Agent

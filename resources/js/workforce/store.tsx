@@ -60,6 +60,12 @@ export function WorkforceProvider({
                 );
             case 'RUN_TASK_AI':
                 return router.post(`/tasks/${action.id}/ai`, {}, options);
+            case 'REQUEST_TASK_APPROVAL':
+                return router.post(
+                    `/tasks/${action.id}/approval`,
+                    { note: action.note ?? '' },
+                    options,
+                );
             case 'DECIDE_APPROVAL':
                 return router.patch(
                     `/approvals/${action.id}`,

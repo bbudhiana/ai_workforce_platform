@@ -19,6 +19,7 @@ Route::middleware(['auth', 'verified', 'throttle:120,1'])->group(function () {
     Route::post('/tasks', [TaskController::class, 'store'])->name('tasks.store');
     Route::patch('/tasks/{task}/status', [TaskController::class, 'updateStatus'])->name('tasks.status');
     Route::post('/tasks/{task}/ai', [TaskController::class, 'run'])->name('tasks.run');
+    Route::post('/tasks/{task}/approval', [TaskController::class, 'requestApproval'])->name('tasks.approval');
     Route::patch('/approvals/{approval}', [ApprovalController::class, 'decide'])->name('approvals.decide');
 
     Route::patch('/agents/{agent}/status', [AgentController::class, 'toggle'])->name('agents.toggle');

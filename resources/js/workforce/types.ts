@@ -265,6 +265,7 @@ export type WorkforceAction =
     | { type: 'ASSIGN_TASK'; input: NewTaskInput }
     | { type: 'SET_TASK_STATUS'; id: string; status: TaskStatus }
     | { type: 'RUN_TASK_AI'; id: string }
+    | { type: 'REQUEST_TASK_APPROVAL'; id: string; note?: string }
     | {
           type: 'DECIDE_APPROVAL';
           id: string;

@@ -308,6 +308,10 @@ export function TaskDrawer({
 }) {
     const { state, dispatch } = useWorkforce();
     const { toast } = useUI();
+    const [approvalNote, setApprovalNote] = useState('');
+    useEffect(() => {
+        setApprovalNote('');
+    }, [taskId]);
     const task = taskId
         ? state.tasks.find((item) => item.id === taskId)
         : undefined;
@@ -556,6 +560,45 @@ export function TaskDrawer({
                                 appear here when the run finishes.
                             </p>
                         )}
+                    </section>
+                )}
+
+                {(task.ai?.outputHtml || task.status === 'review') && (
+                    <section className="panel-soft p-4">
+                        <h3 className="font-mono text-[9px] tracking-[0.13em] text-dim uppercase">
+                            Request Founder approval to send
+                        </h3>
+                        <p className="mt-2 text-[11.5px] leading-relaxed text-dim">
+                            Sends this draft to the Approval Center. Nothing is
+                            sent externally until you approve it.
+                        </p>
+                        <textarea
+                            value={approvalNote}
+                            onChange={(event) =>
+                                setApprovalNote(event.target.value)
+                            }
+                            rows={2}
+                            placeholder="Note for the approval (e.g. “Isi sudah oke, boleh dikirim sebagai email keluar.”)"
+                            className="input mt-3 resize-none"
+                        />
+                        <button
+                            type="button"
+                            className="btn btn-primary mt-3 w-full"
+                            onClick={() => {
+                                dispatch({
+                                    type: 'REQUEST_TASK_APPROVAL',
+                                    id: task.id,
+                                    note: approvalNote.trim() || undefined,
+                                });
+                                setApprovalNote('');
+                                toast(
+                                    'Approval request sent to the Approval Center.',
+                                    'success',
+                                );
+                            }}
+                        >
+                            Request send approval
+                        </button>
                     </section>
                 )}
             </div>

@@ -12,6 +12,7 @@ use Illuminate\Support\Carbon;
  * @property string $id
  * @property string $requested_by_agent_id
  * @property string|null $content_id
+ * @property string|null $task_id
  * @property string $title
  * @property string $summary
  * @property array<int, string> $details
@@ -35,7 +36,7 @@ class Approval extends Model
     protected $keyType = 'string';
 
     protected $fillable = [
-        'id', 'requested_by_agent_id', 'content_id', 'title', 'summary', 'details', 'category',
+        'id', 'requested_by_agent_id', 'content_id', 'task_id', 'title', 'summary', 'details', 'category',
         'risk', 'value', 'due', 'created_label', 'status', 'decided_label',
         'decision_note', 'decided_by', 'decided_at',
     ];
@@ -60,5 +61,11 @@ class Approval extends Model
     public function content(): BelongsTo
     {
         return $this->belongsTo(ContentItem::class, 'content_id');
+    }
+
+    /** @return BelongsTo<Task, $this> */
+    public function task(): BelongsTo
+    {
+        return $this->belongsTo(Task::class, 'task_id');
     }
 }
