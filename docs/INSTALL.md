@@ -879,6 +879,16 @@ Data domain ada di MariaDB; yang tidak **harus** ter-ignore git tapi perlu dipeg
 
 ### 14.1 Deploy versi baru
 
+Push ke branch `main` (atau jalankan workflow **Deploy to VPS** lewat `workflow_dispatch`) memicu `.github/workflows/deploy.yml`:
+
+- Kode di-deploy ke `/home/baban/Projects/website/aiworkforce.indoez.com` (mount container `frankenphp` di `/var/www/html/aiworkforce.indoez.com`), domain `https://aiworkforce.indoez.com`.
+- Workflow memakai GitHub Secrets: `SSH_HOST`, `SSH_PORT`, `SSH_USER`, `SSH_KEY`, `APP_ENV`, `DB_HOST`, `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD`, `DB_ROOT_PASSWORD`, `REPO_TOKEN`.
+- Deploy menyiapkan database + user MariaDB, menulis `.env` production (APP_KEY dibuat sekali dan dipertahankan), menjalankan `composer install --no-dev`, `npm ci && npm run build`, migrasi, seed demo sekali (penanda `storage/app/.demo_seeded`), cache Laravel, lalu me-recreate container `aiworkforce-queue` dan `aiworkforce-scheduler`.
+- `BROADCAST_CONNECTION=null` pada deployment ini (Reverb belum di-proxy Caddy); aktifkan kembali bila WebSocket Reverb sudah disiapkan.
+- Sebelum push, jalankan `composer ci:check` di lokal.
+
+Deploy manual bila diperlukan:
+
 ```bash
 cd "$APP_DIR"
 git pull

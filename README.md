@@ -1,6 +1,6 @@
 # IndoEZ AI Workforce
 
-> **Build Smarter. Grow Faster.** 
+> **Build Smarter. Grow Faster.**
 
 An AI Operations Center for a founder-led team: five AI employees, a task queue, an approval gate for external actions, automation, CRM, marketing, knowledge base, and analytics — in one dark, real-time workspace.
 
@@ -505,6 +505,8 @@ Also keep `.env`, reverse-proxy config, and n8n webhook secrets outside the DB.
 ## Deployment
 
 Production checklist (full detail in [docs/INSTALL.md](docs/INSTALL.md)):
+
+Push ke branch `main` menjalankan [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml) ke VPS `aiworkforce.indoez.com` memakai GitHub Secrets (`SSH_*`, `APP_ENV`, `DB_*`, `REPO_TOKEN`).
 
 1. `APP_ENV=production`, `APP_DEBUG=false`, `APP_URL=https://<domain>`, unique `APP_KEY`.
 2. Domain + HTTPS in Caddy/Nginx; root at `public/`.

@@ -9,7 +9,7 @@ name: aiworkforce
 
 x-app: &app
     image: budhiana/my-frankenphp:1.0.6.2
-    user: '1000:1000'
+    user: '${WORKFORCE_CONTAINER_USER:-1000:1000}'
     restart: unless-stopped
     working_dir: /var/www/html/ai_workforce_platform
     entrypoint: ['sh', '-lc']
@@ -17,7 +17,7 @@ x-app: &app
     healthcheck:
         disable: true
     volumes:
-        - /home/baban/Projects/aiproject/ai_workforce_platform:/var/www/html/ai_workforce_platform
+        - ./:/var/www/html/ai_workforce_platform
     networks:
         - fr_network
 

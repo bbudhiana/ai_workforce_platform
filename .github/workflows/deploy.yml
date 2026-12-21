@@ -1,0 +1,285 @@
+name: Deploy to VPS
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-aiworkforce
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
+
+      - name: Setup SSH
+        uses: webfactory/ssh-agent@v0.10.0
+        with:
+          ssh-private-key: ${{ secrets.SSH_KEY }}
+
+      - name: Deploy
+        env:
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_PORT: ${{ secrets.SSH_PORT }}
+          SSH_USER: ${{ secrets.SSH_USER }}
+          APP_ENV: ${{ secrets.APP_ENV }}
+          DB_DATABASE: ${{ secrets.DB_DATABASE }}
+          DB_USERNAME: ${{ secrets.DB_USERNAME }}
+          DB_PASSWORD: ${{ secrets.DB_PASSWORD }}
+          DB_HOST: ${{ secrets.DB_HOST }}
+          DB_ROOT_PASSWORD: ${{ secrets.DB_ROOT_PASSWORD }}
+          REPO_TOKEN: ${{ secrets.REPO_TOKEN }}
+        run: |
+          set -euo pipefail
+
+          for name in SSH_HOST SSH_USER APP_ENV DB_DATABASE DB_USERNAME DB_PASSWORD DB_HOST DB_ROOT_PASSWORD REPO_TOKEN; do
+            if [ -z "${!name:-}" ]; then
+              echo "ERROR: GitHub secret ${name} belum diisi."
+              exit 1
+            fi
+          done
+          SSH_PORT="${SSH_PORT:-22}"
+
+          # Secrets dikirim sebagai base64 agar aman terhadap spasi, kutip, dan karakter khusus.
+          APP_ENV_B64="$(printf '%s' "$APP_ENV" | base64 -w0)"
+          DB_HOST_B64="$(printf '%s' "$DB_HOST" | base64 -w0)"
+          DB_DATABASE_B64="$(printf '%s' "$DB_DATABASE" | base64 -w0)"
+          DB_USERNAME_B64="$(printf '%s' "$DB_USERNAME" | base64 -w0)"
+          DB_PASSWORD_B64="$(printf '%s' "$DB_PASSWORD" | base64 -w0)"
+          DB_ROOT_PASSWORD_B64="$(printf '%s' "$DB_ROOT_PASSWORD" | base64 -w0)"
+          REPO_TOKEN_B64="$(printf '%s' "$REPO_TOKEN" | base64 -w0)"
+
+          ssh -p "${SSH_PORT}" -o StrictHostKeyChecking=no "${SSH_USER}@${SSH_HOST}" \
+            "APP_ENV_B64='${APP_ENV_B64}' DB_HOST_B64='${DB_HOST_B64}' DB_DATABASE_B64='${DB_DATABASE_B64}' DB_USERNAME_B64='${DB_USERNAME_B64}' DB_PASSWORD_B64='${DB_PASSWORD_B64}' DB_ROOT_PASSWORD_B64='${DB_ROOT_PASSWORD_B64}' REPO_TOKEN_B64='${REPO_TOKEN_B64}' bash -s" <<'EOF'
+          set -euo pipefail
+          umask 0002
+
+          APP_ENV="$(printf '%s' "${APP_ENV_B64}" | base64 -d)"
+          DB_HOST="$(printf '%s' "${DB_HOST_B64}" | base64 -d)"
+          DB_DATABASE="$(printf '%s' "${DB_DATABASE_B64}" | base64 -d)"
+          DB_USERNAME="$(printf '%s' "${DB_USERNAME_B64}" | base64 -d)"
+          DB_PASSWORD="$(printf '%s' "${DB_PASSWORD_B64}" | base64 -d)"
+          DB_ROOT_PASSWORD="$(printf '%s' "${DB_ROOT_PASSWORD_B64}" | base64 -d)"
+          REPO_TOKEN="$(printf '%s' "${REPO_TOKEN_B64}" | base64 -d)"
+          export APP_ENV DB_HOST DB_DATABASE DB_USERNAME DB_PASSWORD DB_ROOT_PASSWORD REPO_TOKEN
+
+          APP_PATH="/home/baban/Projects/website/aiworkforce.indoez.com"
+          REPO_URL="https://github.com/bbudhiana/ai_workforce_platform.git"
+          AUTH_REPO_URL="https://x-access-token:${REPO_TOKEN}@github.com/bbudhiana/ai_workforce_platform.git"
+          FIRST_DEPLOY_MARKER="${APP_PATH}/storage/app/.demo_seeded"
+          GIT_TERMINAL_PROMPT=0
+
+          # --- Direktori aplikasi + clone/update kode ---
+          if [ ! -d "${APP_PATH}" ]; then
+            sudo -n mkdir -p "${APP_PATH}" 2>/dev/null || mkdir -p "${APP_PATH}"
+          fi
+          if [ ! -w "${APP_PATH}" ]; then
+            sudo -n chown -R "$(id -u):$(id -g)" "${APP_PATH}"
+          fi
+
+          cd "${APP_PATH}"
+          if [ ! -d .git ]; then
+            git init -q
+          fi
+          git remote set-url origin "${REPO_URL}" 2>/dev/null || git remote add origin "${REPO_URL}"
+          git fetch "${AUTH_REPO_URL}" main --depth=1
+          git checkout -f -B main FETCH_HEAD
+          git reset --hard FETCH_HEAD
+
+          # Path aplikasi di dalam container frankenphp (bind mount host).
+          IN_APP_PATH=""
+          while IFS='|' read -r mount_src mount_dst; do
+            [ -n "${mount_src}" ] || continue
+            if [ "${APP_PATH}" = "${mount_src}" ]; then
+              IN_APP_PATH="${mount_dst}"
+              break
+            fi
+            case "${APP_PATH}" in
+              "${mount_src}"/*) IN_APP_PATH="${mount_dst}${APP_PATH#"${mount_src}"}"; break ;;
+            esac
+          done < <(docker inspect frankenphp --format '{{range .Mounts}}{{.Source}}|{{.Destination}}{{"\n"}}{{end}}')
+
+          if [ -z "${IN_APP_PATH}" ]; then
+            echo "ERROR: ${APP_PATH} belum di-mount ke container frankenphp."
+            echo "Jalankan di VPS: cd /home/baban/docker-web && docker compose up -d --force-recreate frankenphp"
+            docker inspect frankenphp --format '{{range .Mounts}}{{.Source}} -> {{.Destination}}{{"\n"}}{{end}}'
+            exit 1
+          fi
+
+          # --- Database MariaDB + user aplikasi ---
+          DB_DATABASE="${DB_DATABASE:-ai_workforce}"
+          DB_USERNAME="${DB_USERNAME:-aiworkforce}"
+
+          sql_escape() {
+            local s="$1"
+            s="${s//\\/\\\\}"
+            s="${s//\'/\'\'}"
+            printf '%s' "$s"
+          }
+          DB_NAME_SQL="$(sql_escape "${DB_DATABASE}")"
+          DB_USER_SQL="$(sql_escape "${DB_USERNAME}")"
+          DB_PASS_SQL="$(sql_escape "${DB_PASSWORD}")"
+
+          printf '%s\n' \
+            "CREATE DATABASE IF NOT EXISTS \`${DB_NAME_SQL}\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;" \
+            "CREATE USER IF NOT EXISTS '${DB_USER_SQL}'@'%' IDENTIFIED BY '${DB_PASS_SQL}';" \
+            "ALTER USER '${DB_USER_SQL}'@'%' IDENTIFIED BY '${DB_PASS_SQL}';" \
+            "GRANT ALL PRIVILEGES ON \`${DB_NAME_SQL}\`.* TO '${DB_USER_SQL}'@'%';" \
+            "FLUSH PRIVILEGES;" |
+            docker exec -i -e MYSQL_PWD="${DB_ROOT_PASSWORD}" mariadb mariadb -uroot
+
+          # DB_HOST dari secret bisa menunjuk loopback host (tidak berlaku di container)
+          # atau nama layanan compose: coba kandidat dari dalam container.
+          probe_db() {
+            docker exec -e PROBE_USER="${DB_USERNAME}" -e PROBE_PASS="${DB_PASSWORD}" frankenphp php -r '
+              try {
+                new PDO("mysql:host=" . $argv[1] . ";port=3306", getenv("PROBE_USER"), getenv("PROBE_PASS"));
+                echo "OK";
+              } catch (Throwable $e) {
+                fwrite(STDERR, $e->getMessage() . PHP_EOL);
+                exit(1);
+              }
+            ' "$1" 2>&1
+          }
+
+          DB_HOST_FINAL=""
+          DB_GATEWAY="$(docker inspect frankenphp --format '{{range .NetworkSettings.Networks}}{{.Gateway}} {{end}}' | awk '{print $1}')"
+          for candidate in "${DB_HOST:-}" mariadb "${DB_GATEWAY:-}"; do
+            [ -n "${candidate}" ] || continue
+            if err="$(probe_db "${candidate}")"; then
+              DB_HOST_FINAL="${candidate}"
+              break
+            fi
+            echo "DB probe ${candidate}: ${err}"
+            case "${err}" in
+              *"Access denied"*)
+                echo "ERROR: kredensial MariaDB (DB_USERNAME/DB_PASSWORD) ditolak di ${candidate}"
+                exit 1
+                ;;
+            esac
+          done
+          if [ -z "${DB_HOST_FINAL}" ]; then
+            echo "ERROR: MariaDB tidak bisa dihubungi dari container frankenphp (dicoba: ${DB_HOST:-<kosong>}, mariadb, ${DB_GATEWAY:-<tidak ada>})"
+            docker ps --format 'table {{.Names}}\t{{.Status}}\t{{.Ports}}'
+            exit 1
+          fi
+          echo "Database siap: ${DB_DATABASE} via ${DB_HOST_FINAL}"
+
+          # --- .env production (APP_KEY dan nilai lain yang sudah ada dipertahankan) ---
+          if [ ! -f .env ]; then
+            cp .env.example .env
+          fi
+
+          docker exec -i -e DEPLOY_APP_ENV="${APP_ENV:-production}" -e DEPLOY_DB_HOST="${DB_HOST_FINAL}" \
+            -e DEPLOY_DB_DATABASE="${DB_DATABASE}" -e DEPLOY_DB_USERNAME="${DB_USERNAME}" \
+            -e DEPLOY_DB_PASSWORD="${DB_PASSWORD}" -w "${IN_APP_PATH}" \
+            frankenphp php <<'PHP'
+          <?php
+          $path = '.env';
+          $values = [
+              'APP_NAME' => 'IndoEZ AI Workforce',
+              'APP_ENV' => getenv('DEPLOY_APP_ENV') ?: 'production',
+              'APP_DEBUG' => 'false',
+              'APP_URL' => 'https://aiworkforce.indoez.com',
+              'DB_CONNECTION' => 'mariadb',
+              'DB_HOST' => getenv('DEPLOY_DB_HOST') ?: 'mariadb',
+              'DB_PORT' => '3306',
+              'DB_DATABASE' => getenv('DEPLOY_DB_DATABASE') ?: 'ai_workforce',
+              'DB_USERNAME' => getenv('DEPLOY_DB_USERNAME') ?: 'aiworkforce',
+              'DB_PASSWORD' => getenv('DEPLOY_DB_PASSWORD') ?: '',
+              'SESSION_DRIVER' => 'database',
+              'QUEUE_CONNECTION' => 'database',
+              'CACHE_STORE' => 'file',
+              // Reverb belum di-proxy Caddy di server ini; matikan agar event tidak error.
+              'BROADCAST_CONNECTION' => 'null',
+          ];
+
+          $lines = file_exists($path) ? file($path, FILE_IGNORE_NEW_LINES) : [];
+          $map = [];
+          foreach ($lines as $line) {
+              if (str_contains($line, '=') && ! str_starts_with(trim($line), '#')) {
+                  [$key, $value] = explode('=', $line, 2);
+                  $map[$key] = $value;
+              }
+          }
+
+          // Nilai secret bisa mengandung spasi/karakter khusus; selalu kutip ganda.
+          $quote = function (string $value): string {
+              return '"' . str_replace(['\\', '"', '$'], ['\\\\', '\\"', '\\$'], $value) . '"';
+          };
+
+          foreach ($values as $key => $value) {
+              $map[$key] = $quote($value);
+          }
+
+          $content = '';
+          foreach ($map as $key => $value) {
+              $content .= $key . '=' . $value . PHP_EOL;
+          }
+
+          file_put_contents($path, $content);
+          PHP
+
+          # vendor/ tidak ikut git: install dependency PHP production dulu.
+          echo "Install dependency PHP..."
+          docker exec -e COMPOSER_ALLOW_SUPERUSER=1 frankenphp sh -lc "cd '${IN_APP_PATH}' && composer install --no-dev --no-interaction --prefer-dist --optimize-autoloader --no-progress"
+
+          # APP_KEY harus unik per server dan tidak berubah saat deploy ulang.
+          docker exec frankenphp sh -lc "cd '${IN_APP_PATH}' && (php artisan optimize:clear >/dev/null 2>&1 || true)"
+          if ! grep -Eq '^APP_KEY="?base64:' "${APP_PATH}/.env"; then
+            docker exec frankenphp sh -lc "cd '${IN_APP_PATH}' && php artisan key:generate --force --no-interaction"
+          fi
+
+          down_started=0
+          up_app() {
+            if [ "${down_started}" = "1" ]; then
+              docker exec frankenphp sh -lc "cd '${IN_APP_PATH}' && php artisan up || true"
+            fi
+          }
+          trap up_app EXIT
+          docker exec frankenphp sh -lc "cd '${IN_APP_PATH}' && php artisan down --retry=5 || true"
+          down_started=1
+
+          echo "Build frontend..."
+          docker exec frankenphp sh -lc "cd '${IN_APP_PATH}' && npm ci --no-audit --no-fund"
+          docker exec frankenphp sh -lc "cd '${IN_APP_PATH}' && npm run build"
+
+          echo "Migrasi database..."
+          docker exec frankenphp sh -lc "cd '${IN_APP_PATH}' && php artisan migrate --force --no-interaction"
+          docker exec frankenphp sh -lc "cd '${IN_APP_PATH}' && (php artisan storage:link >/dev/null 2>&1 || true)"
+
+          # Seed konten demo hanya sekali, saat deploy pertama.
+          if [ ! -f "${FIRST_DEPLOY_MARKER}" ]; then
+            echo "Seed data demo pertama kali..."
+            docker exec frankenphp sh -lc "cd '${IN_APP_PATH}' && php artisan db:seed --force --no-interaction"
+            mkdir -p "$(dirname "${FIRST_DEPLOY_MARKER}")"
+            touch "${FIRST_DEPLOY_MARKER}"
+          fi
+
+          docker exec frankenphp sh -lc "cd '${IN_APP_PATH}' && php artisan optimize:clear"
+          docker exec frankenphp sh -lc "cd '${IN_APP_PATH}' && php artisan config:cache"
+          docker exec frankenphp sh -lc "cd '${IN_APP_PATH}' && php artisan route:cache"
+          docker exec frankenphp sh -lc "cd '${IN_APP_PATH}' && php artisan view:cache"
+
+          docker exec frankenphp sh -lc "cd '${IN_APP_PATH}' && (php artisan up || true)"
+          down_started=0
+
+          # Queue worker + scheduler adalah service persisten; recreate agar memakai kode/config baru.
+          echo "Menjalankan queue worker dan scheduler..."
+          WORKFORCE_CONTAINER_USER=0:0 docker compose -f "${APP_PATH}/docker-compose.yml" up -d --force-recreate queue scheduler
+
+          echo "Deploy selesai: https://aiworkforce.indoez.com"
+          EOF
+
+      - name: Smoke test
+        run: |
+          curl -fsS --retry 10 --retry-delay 3 --max-time 20 -o /dev/null https://aiworkforce.indoez.com/login
